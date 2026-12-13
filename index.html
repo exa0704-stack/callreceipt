@@ -37,6 +37,8 @@ button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:11px 16px
 .superseded{opacity:.55;text-decoration:line-through}
 pre{white-space:pre-wrap;background:var(--chip);border-radius:9px;padding:12px;font-size:13.5px}
 .empty{color:var(--mut);text-align:center;padding:36px 10px}
+.warn{border:1px solid #f0b429;background:rgba(240,180,41,.12);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+footer a{color:inherit;text-decoration:underline}
 footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-size:13px}
 :focus-visible{outline:3px solid #7fe3bb;outline-offset:2px}
 </style>
@@ -45,7 +47,7 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 <header><div class="wrap">
 <h1>Call<span>Receipt</span></h1>
 <p class="tag">You asked by Wednesday. They promised "soon." CallReceipt puts both on a receipt — with the exact words, the dates, and every mismatch flagged.</p>
-<div class="badges"><i>On-device extraction</i><i>No account</i><i>No audio upload</i><i>Running cost $0</i><i>#daily-life-enhancement</i></div>
+<div class="badges"><i>On-device extraction</i><i>No account</i><i>Demo &amp; paste: no upload</i><i>Running cost $0</i><i>#daily-life-enhancement</i></div>
 </div></header>
 <main>
 <section class="card" aria-label="New call">
@@ -65,8 +67,8 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 <textarea id="paste" placeholder="상담원: …&#10;고객: 이번 주 수요일까지 환불받을 수 있을까요?"></textarea>
 </div>
 <div id="pane-voice" hidden>
-<p class="sub" id="voice-note">Uses your browser's built-in speech recognition (ko-KR). Nothing is sent to CallReceipt servers — there are none. Note: some browsers process recognition with their own cloud service.</p>
 <div class="row"><button class="ghost" id="rec">● Start dictating</button></div>
+<p class="warn" id="voice-note" role="note">⚠ Dictate uses your browser's speech service, which may send audio to its provider. Extraction itself runs on-device, and demo &amp; paste modes upload nothing. Nothing is sent to CallReceipt servers — there are none.</p>
 <label for="voice-text">Recognized text</label>
 <textarea id="voice-text" placeholder="Your dictated call appears here…"></textarea>
 </div>
@@ -82,6 +84,7 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 <p class="sub">What you asked for vs. what they promised — and where they don't match.</p>
 <div id="result"><p class="empty">Your receipt will appear here.</p></div>
 <div id="actions" hidden>
+<h3 style="margin:18px 0 8px">Keep this receipt</h3>
 <div class="row">
 <button class="ghost" id="copy-summary">Copy summary</button>
 <button class="ghost" id="dl-ics">Calendar reminder (.ics)</button>
@@ -92,7 +95,7 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 </div>
 </section>
 </main>
-<footer>CallReceipt extracts requests, promises, deadlines and case numbers with a deterministic on-device engine — no AI API, no server, no database. Demo calls are synthetic. Built for the AWS Amplify Your Ideas hackathon; designed to run on the Amplify free tier at $0.</footer>
+<footer>CallReceipt extracts requests, promises, deadlines and case numbers with a deterministic on-device engine — no AI API, no server, no database. Demo calls are synthetic. Built for the AWS Amplify Your Ideas hackathon; designed to run on the Amplify free tier at $0.<br><a href="https://github.com/exa0704-stack/callreceipt">GitHub source</a> · <a href="https://callreceipt.amplify.app/">Live app</a> · <a href="https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline">Build article</a> · <a href="https://youtu.be/8BDEdnD0P0M">Demo video</a></footer>
 <script>
 // CallReceipt 추출 엔진 — 브라우저/Node 공용 ES 모듈, 외부 의존성 없음.
 // 입력: segments = [{ text, start?, end? }]  (Whisper chunks 또는 정답 대본)
