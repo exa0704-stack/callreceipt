@@ -1,0 +1,1 @@
+{"description":"Reproducible tests for the CallReceipt single-page app in ../index.html (unit + jsdom UI).","devDependencies":{"jsdom":"^27.0.0"},"name":"callreceipt-tests","private":true,"scripts":{"test":"node --test extract.test.mjs ui.test.mjs","test:ui":"node --test ui.test.mjs","test:unit":"node --test extract.test.mjs"},"type":"module"}
