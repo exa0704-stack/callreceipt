@@ -7,7 +7,7 @@ const TABLE = process.env.TABLE;
 const MAX_BODY = 16 * 1024;
 const SHARE_DAYS = 30;
 const json=(s,b)=>({statusCode:s,headers:{"content-type":"application/json","cache-control":"no-store"},body:JSON.stringify(b)});
-const str=(v,n)=>typeof v==="string"?v.slice(0,n):null;
+const str=(v,n)=>typeof v==="string"?v.replace(/[\r\n]+/g," ").slice(0,n):null;
 // Whitelist + truncate: only receipt fields, no transcript/audio/PII beyond quotes user shares
 function sanitize(r){
   if(!r||typeof r!=="object") return null;

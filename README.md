@@ -8,19 +8,33 @@ number — and every mismatch flagged in plain language.
 Built for the **AWS Amplify Your Ideas** hackathon
 (`#daily-life-enhancement`).
 
+- **Live demo:** https://callreceipt.amplify.app/
+- **Article:** https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline
+- **Demo video:** https://youtu.be/8BDEdnD0P0M
+
 ## What it does
 
 - **Demo calls** — 20 built-in synthetic Korean call-center scenarios
   (refund, transfer error, card statement, payment block × 5 patterns:
   clean promise, vague/no-date, conditional, refused, promise changed).
-  Works fully offline, receipt in one click.
+  These scenarios were written by the author for this project; they are not
+  recordings or transcripts of real calls. Works fully offline, receipt in
+  one click.
 - **Paste a transcript** — Korean transcript in, receipt out.
 - **Dictate** — browser built-in speech recognition (ko-KR) where available,
-  with a clear fallback message where it is not.
+  with a clear fallback message where it is not. ⚠ Dictation uses your
+  browser's speech service, which may send audio to its provider; the app
+  warns about this on screen. Demo and paste modes upload nothing.
 - **The receipt** — requested deadline vs. promised deadline side by side,
   with the verbatim quotes as evidence, case number, and mismatch flags:
   `NO_DEADLINE`, `CONDITIONAL`, `PROMISE_CHANGED`, `DEADLINE_MISMATCH`,
-  `REFUSED`, `NO_CASE_NUMBER`.
+  `REFUSED`, `NO_CASE_NUMBER`. An English translation toggle renders the
+  receipt summary in English.
+- **Shareable receipt link** — press **Share receipt** and only the receipt
+  itself (requested/promised dates, flags, case number, quoted lines) is
+  stored behind an unguessable link you can send to the company or anyone
+  helping you. Links expire after 30 days. No account is needed to create
+  or open one, and nothing is shared until you press the button.
 - **Follow-up script** — a ready-to-read Korean script for the call you make
   when they miss the date, quoting their own words back.
 - **Calendar reminder** — `.ics` download that pings you the morning after
@@ -31,90 +45,83 @@ Built for the **AWS Amplify Your Ideas** hackathon
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device**. No AI API, no server, no database, no account, no audio upload.
-The whole app is one static `index.html` (~37 KB) with zero external
-requests — verified: no `fetch`, no XHR, no external URLs.
+on-device** in one static `index.html` (~52 KB including English demo translations). The transcript is parsed in the
+browser, and audio is never sent to or stored on CallReceipt's backend.
+The one exception to "nothing leaves the device" is dictation, above:
+your browser's speech service may send audio to its own provider.
+
+The only network call the page itself makes is the optional share action.
+A single AWS Lambda function behind a Lambda Function URL (no API Gateway)
+whitelists and truncates the receipt fields, caps payloads at 16 KB, and
+stores the receipt in Amazon DynamoDB (provisioned 5 RCU / 5 WCU) under a
+random 24-character ID with a 30-day TTL, after which it is deleted
+automatically. CORS is locked to the app's own origin. There is no
+account system: possession of the unguessable link is the permission.
+Backend infrastructure as code and deploy/rollback steps:
+[`backend/`](backend/).
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
-case numbers **20/20** through the actual UI (jsdom test), and the original
-engine test suite passes 23/23.
+case numbers **20/20** through the actual UI, and the engine test suite
+passes **23/23** (see Tests below).
 
 ## Run it
 
 Open `index.html` in any browser, or serve the folder with any static
-server. No build step.
+server. No build step. (Share links require the deployed backend; the
+demo, paste, and extraction features work without it.)
+
+## Tests
+
+The evaluation and engine tests live in [`tests/`](tests/) and are
+reproducible locally:
+
+```bash
+cd tests
+npm test
+```
+
+Expected results: the 20-scenario evaluation set reproduces the gold flags
+and case numbers **20/20** through the actual UI (jsdom), and the engine
+test suite passes **23/23**.
 
 ## Deploy with Amplify
 
-CallReceipt is a plain static HTML site — one `index.html`, no build step,
-no backend, no database. It runs entirely on the Amplify free tier at
-**$0 by design**.
+Connect this repository in the Amplify console (Host web app → GitHub).
+The frontend needs no build (Amplify Gen 3 / no-build setup): leave the
+install command empty, set the build command to `true`, and set the output
+directory to `.` (the repository root). The `amplify.yml` in this repo
+records the same no-build intent. Every push redeploys the live site at
+https://callreceipt.amplify.app/ . The optional share-link backend is
+deployed separately from [`backend/`](backend/).
 
-### What the build settings mean
+**Running cost: $0 billed so far.** Static hosting on Amplify's free tier;
+extraction on-device; the share backend uses only always-free allowances
+(Lambda: 1M requests/month always-free; DynamoDB provisioned 5/5,
+always-free up to 25/25, with 30-day TTL). The account runs on AWS's free
+plan with $140 in credits, and no paid APIs are used. Honest caveat: the
+account's Lambda concurrency limit of 10 limits how many invocations run
+at once — it is **not** a cap on total request volume, and the CloudWatch
+invocation alarm (see [`backend/`](backend/)) currently has no actions
+attached, so it notifies nobody yet. Cost therefore rests on the
+always-free allowances, the free-plan credits, and monitoring, not on a
+hard volume cap.
 
-The `amplify.yml` in this repository records the no-build intent for a
-console (Gen 1) git-connected deploy. For the **Amplify Gen 3 CLI**
-(`aws amplifygen3`), the equivalent settings in `amplify.jsonc` are:
+## AWS Agent Toolkit — Amplify skill
 
-```jsonc
-{
-  "name": "callreceipt",
-  "deploy": {
-    "install": "true",
-    "build": "true",
-    "output_directory": "."
-  }
-}
-```
-
-- `install` and `build` are set to `"true"` (the shell no-op) because there
-  is nothing to install or build.
-- `output_directory` is `.` — the repository root, where `index.html` lives.
-
-### Deploy with the Amplify Gen 3 CLI
-
-```bash
-# 1. Verify credentials
-aws amplifygen3 app list
-
-# 2. Create the app (reads amplify.jsonc; generates it if absent)
-aws amplifygen3 create --name callreceipt
-
-# 3. Deploy to the preview environment
-aws amplifygen3 deploy
-
-# 4. (Optional) Connect the GitHub repository for automatic git deploys
-aws amplifygen3 app edit --git . --git-branch main
-```
-
-After step 3 the CLI prints a `Visit:` URL (the live site) and a `Monitor:`
-URL (the Amplify console). The deploy uploads the working tree, runs the
-no-op install and build, and serves `index.html` from the output directory.
-
-To promote to production after confirming the preview looks correct:
-
-```bash
-aws amplifygen3 deploy -e production
-```
-
-### Deploy via the Amplify console (Gen 1 / git-connected)
-
-Connect the repository under **Host web app → GitHub**. The `amplify.yml`
-at the repository root is detected automatically. Build settings it encodes:
-
-| Setting | Value |
-|---|---|
-| Install command | *(empty)* |
-| Build command | `true` |
-| Output directory | `.` |
-
-No environment variables, secrets, backend, or paid add-ons are needed.
-
-### Cost
-
-The only resource is a single static file served from Amplify's CDN. The
-app has no backend, no database, no AI API, and no audio upload. It stays
-within the Amplify free tier indefinitely for typical usage.
+On 2026-12-14 (KST; December 13 UTC) I installed the AWS Amplify skill
+from the AWS Agent Toolkit and used it on this project. Because the local
+network blocked the install, I worked in GitHub Codespaces, browser only:
+installed AWS CLI and Kiro CLI, then ran
+`aws agent-toolkit add-skill --skill-name aws-amplify --agent kiro`, which
+reported "Installed aws-amplify (v3) to Kiro", and confirmed it with
+`aws agent-toolkit list-installed-skills`. I then used Kiro with the skill
+loaded to review this repository's Amplify deployment setup — verifying
+the static frontend design and checking the no-build settings for Amplify
+hosting — and to write the "Deploy with Amplify" section above. The full
+log, commands, and outputs are in
+[`docs/agent-toolkit-log.md`](docs/agent-toolkit-log.md) (commit `e3cec3b`).
+Note: that log predates the share-link backend described above, which was
+added afterwards.
 
 ## License
 
