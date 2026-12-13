@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CallReceipt — every promise, on the record</title>
-<meta name="description" content="CallReceipt turns a customer-service call into a receipt: what you asked for, what they promised, and where the two don't match. On-device, no account, $0 to run.">
+<meta name="description" content="CallReceipt turns a customer-service call into a receipt: what you asked for, what they promised, and where the two don't match. On-device extraction, no account, $0 to run. Optional share links expire in 30 days.">
 <style>
 :root{--ink:#17202b;--mut:#5b6b7c;--line:#d9e1ea;--bg:#f4f7fa;--card:#fff;--acc:#0b6e4f;--warn:#b3261e;--amber:#9a6200;--chip:#eef3f8}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg)}
@@ -68,7 +68,7 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 </div>
 <div id="pane-voice" hidden>
 <div class="row"><button class="ghost" id="rec">● Start dictating</button></div>
-<p class="warn" id="voice-note" role="note">⚠ Dictate uses your browser's speech service, which may send audio to its provider. Extraction itself runs on-device, and demo &amp; paste modes upload nothing. Nothing is sent to CallReceipt servers — there are none.</p>
+<p class="warn" id="voice-note" role="note">⚠ Dictate uses your browser's speech service, which may send audio to its provider. Extraction itself runs on-device, and demo &amp; paste modes upload nothing. Nothing is sent to CallReceipt's backend unless you choose “Create share link”, which stores only the receipt — never audio.</p>
 <label for="voice-text">Recognized text</label>
 <textarea id="voice-text" placeholder="Your dictated call appears here…"></textarea>
 </div>
@@ -97,7 +97,7 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 </div>
 </section>
 </main>
-<footer>CallReceipt extracts requests, promises, deadlines and case numbers with a deterministic on-device engine — no AI API, no server, no database. Demo calls are synthetic. Built for the AWS Amplify Your Ideas hackathon; designed to run on the Amplify free tier at $0.<br><a href="https://github.com/exa0704-stack/callreceipt">GitHub source</a> · <a href="https://callreceipt.amplify.app/">Live app</a> · <a href="https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline">Build article</a> · <a href="https://youtu.be/8BDEdnD0P0M">Demo video</a></footer>
+<footer>CallReceipt extracts requests, promises, deadlines and case numbers with a deterministic on-device engine — no AI API. Optional share links store only the receipt in DynamoDB via a Lambda Function URL and expire after 30 days. Demo calls are synthetic. Built for the AWS Amplify Your Ideas hackathon; designed to run on AWS free tiers at $0.<br><a href="https://github.com/exa0704-stack/callreceipt">GitHub source</a> · <a href="https://callreceipt.amplify.app/">Live app</a> · <a href="https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline">Build article</a> · <a href="https://youtu.be/8BDEdnD0P0M">Demo video</a></footer>
 <script>
 // CallReceipt 추출 엔진 — 브라우저/Node 공용 ES 모듈, 외부 의존성 없음.
 // 입력: segments = [{ text, start?, end? }]  (Whisper chunks 또는 정답 대본)
@@ -370,12 +370,12 @@ $('dl-ics').onclick=()=>{if(!last)return;const p=last.r.promises.find(x=>x.statu
  const blob=new Blob([promiseToIcs(p,{caseNumber:last.r.caseNumber})],{type:'text/calendar'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='callreceipt-reminder.ics';a.click();URL.revokeObjectURL(a.href);};
 
-// Share links (optional backend; disabled until SHARE_API is configured)
-const SHARE_API='';
+// Share links (optional backend: Lambda Function URL + DynamoDB, 30-day expiry)
+const SHARE_API='https://zam6xvas7dcggztv7nhogm25ki0nokbw.lambda-url.ap-southeast-2.on.aws';
 (function(){
  const btn=$('share-link'),note=$('share-note'),out=$('share-out');
  if(!SHARE_API){btn.disabled=true;btn.textContent='Share link (coming soon)';note.textContent='Share links are not enabled yet — copy the summary instead.';}
- else note.textContent='Sharing uploads only this receipt (dates, flags, quotes) — never audio or the full transcript. Links expire in 30 days.';
+ else note.textContent='Sharing stores only this receipt (dates, flags, quotes) in DynamoDB via Lambda — never audio or the full transcript. Links expire in 30 days.';
  btn.onclick=async()=>{if(!SHARE_API||!last)return;btn.disabled=true;out.textContent='Creating link…';
   try{const res=await fetch(SHARE_API.replace(/\/$/,'')+'/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({receipt:{callDate:last.callDate,...last.r}})});
    const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);
