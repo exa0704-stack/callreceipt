@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallReceipt — every promise, on the record</title>
+<meta name="description" content="CallReceipt turns a customer-service call into a receipt: what you asked for, what they promised, and where the two don't match. On-device, no account, $0 to run.">
+<style>
+:root{--ink:#17202b;--mut:#5b6b7c;--line:#d9e1ea;--bg:#f4f7fa;--card:#fff;--acc:#0b6e4f;--warn:#b3261e;--amber:#9a6200;--chip:#eef3f8}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#10231c;color:#fff;padding:28px 20px}header .wrap,main{max-width:1060px;margin:auto}
+h1{margin:0;font-size:34px;letter-spacing:-.5px}h1 span{color:#7fe3bb}
+.tag{opacity:.88;margin:6px 0 0}.badges{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.badges i{font-style:normal;font-size:12.5px;background:#ffffff22;border:1px solid #ffffff44;padding:3px 10px;border-radius:99px}
+main{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-size:17px;margin:0 0 4px}.sub{color:var(--mut);font-size:13.5px;margin:0 0 14px}
+label{font-size:13px;font-weight:600;display:block;margin:12px 0 4px}
+select,textarea,input[type=date]{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff}
+textarea{min-height:150px;resize:vertical}
+button{font:inherit;font-weight:600;border:0;border-radius:9px;padding:11px 16px;cursor:pointer;min-height:44px}
+.primary{background:var(--acc);color:#fff;width:100%;margin-top:14px}
+.ghost{background:var(--chip);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row button{flex:1}
+.tabs{display:flex;gap:6px;margin-bottom:6px}.tabs button{flex:1;background:var(--chip)}.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+#transcript{max-height:340px;overflow:auto;display:grid;gap:8px}
+.turn{padding:9px 12px;border-radius:12px;max-width:92%;font-size:14.5px}
+.turn.A{background:var(--chip);justify-self:start}.turn.C{background:#dff2e8;justify-self:end}
+.turn b{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.receipt{font-family:ui-monospace,Menlo,monospace;background:#fffdf4;border:1px dashed #cbbd8a;border-radius:6px;padding:18px;font-size:14px}
+.receipt h3{text-align:center;margin:0;letter-spacing:2px}.receipt .c{text-align:center;color:var(--mut);font-size:12.5px}
+.hr{border-top:1px dashed #cbbd8a;margin:12px 0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.kv b{text-align:right}
+.quote{color:var(--mut);font-size:12.5px;padding:0 0 8px}
+.flag{display:flex;gap:8px;align-items:flex-start;background:#fdeceb;border:1px solid #f3c2bf;color:#7a1712;border-radius:9px;padding:9px 12px;margin:8px 0;font-size:14px}
+.ok{background:#e6f4ec;border-color:#bfe3cf;color:#0b5138}
+.superseded{opacity:.55;text-decoration:line-through}
+pre{white-space:pre-wrap;background:var(--chip);border-radius:9px;padding:12px;font-size:13.5px}
+.empty{color:var(--mut);text-align:center;padding:36px 10px}
+footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-size:13px}
+:focus-visible{outline:3px solid #7fe3bb;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Call<span>Receipt</span></h1>
+<p class="tag">You asked by Wednesday. They promised "soon." CallReceipt puts both on a receipt — with the exact words, the dates, and every mismatch flagged.</p>
+<div class="badges"><i>On-device extraction</i><i>No account</i><i>No audio upload</i><i>Running cost $0</i><i>#daily-life-enhancement</i></div>
+</div></header>
+<main>
+<section class="card" aria-label="New call">
+<h2>1 · New call</h2>
+<p class="sub">Try a built-in demo call (works fully offline), paste a transcript, or dictate with your browser's speech recognition.</p>
+<div class="tabs" role="tablist">
+<button role="tab" id="tab-demo" aria-selected="true">Demo call</button>
+<button role="tab" id="tab-paste" aria-selected="false">Paste transcript</button>
+<button role="tab" id="tab-voice" aria-selected="false">Dictate</button>
+</div>
+<div id="pane-demo">
+<label for="scenario">Demo scenario (Korean call-center calls, 20 built in)</label>
+<select id="scenario"></select>
+</div>
+<div id="pane-paste" hidden>
+<label for="paste">Transcript (Korean)</label>
+<textarea id="paste" placeholder="상담원: …&#10;고객: 이번 주 수요일까지 환불받을 수 있을까요?"></textarea>
+</div>
+<div id="pane-voice" hidden>
+<p class="sub" id="voice-note">Uses your browser's built-in speech recognition (ko-KR). Nothing is sent to CallReceipt servers — there are none. Note: some browsers process recognition with their own cloud service.</p>
+<div class="row"><button class="ghost" id="rec">● Start dictating</button></div>
+<label for="voice-text">Recognized text</label>
+<textarea id="voice-text" placeholder="Your dictated call appears here…"></textarea>
+</div>
+<label for="calldate">Call date</label>
+<input type="date" id="calldate">
+<button class="primary" id="run">🧾 Make my receipt</button>
+<h2 style="margin-top:22px">Transcript</h2>
+<p class="sub">Agent and customer turns, as extracted.</p>
+<div id="transcript"><p class="empty">Pick a demo call and press “Make my receipt”.</p></div>
+</section>
+<section class="card" aria-label="Receipt">
+<h2>2 · Your receipt</h2>
+<p class="sub">What you asked for vs. what they promised — and where they don't match.</p>
+<div id="result"><p class="empty">Your receipt will appear here.</p></div>
+<div id="actions" hidden>
+<div class="row">
+<button class="ghost" id="copy-summary">Copy summary</button>
+<button class="ghost" id="dl-ics">Calendar reminder (.ics)</button>
+</div>
+<label for="followup">If they miss the date — say this (Korean)</label>
+<pre id="followup"></pre>
+<div class="row"><button class="ghost" id="copy-follow">Copy follow-up script</button></div>
+</div>
+</section>
+</main>
+<footer>CallReceipt extracts requests, promises, deadlines and case numbers with a deterministic on-device engine — no AI API, no server, no database. Demo calls are synthetic. Built for the AWS Amplify Your Ideas hackathon; designed to run on the Amplify free tier at $0.</footer>
+<script>
+// CallReceipt 추출 엔진 — 브라우저/Node 공용 ES 모듈, 외부 의존성 없음.
+// 입력: segments = [{ text, start?, end? }]  (Whisper chunks 또는 정답 대본)
+// 출력: { caseNumber, requests[], promises[], flags[] }
+
+const HOLIDAYS = new Set([
+  '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-03-01',
+]);
+const FLAG_SET = ['NO_DEADLINE', 'CONDITIONAL', 'PROMISE_CHANGED', 'DEADLINE_MISMATCH', 'REFUSED', 'NO_CASE_NUMBER'];
+
+const TOPICS = [ // 우선순위 순서. callback은 맥락 주제를 바꾸지 않음
+  ['transfer_proof', /확인증|송금/],
+  ['card_history', /결제\s*내역|이용\s*내역|내역서/],
+  ['block_reason', /차단|사유|이유|막혔|막힌/],
+  ['refund', /환불|반품|취소/],
+  ['callback', /연락|전화/],
+];
+const RE_PROMISE = /(드리겠습니다|드릴게요|드립니다|(처리|환불|발송|회신|발급)됩니다|걸릴 수 있습니다|걸리겠습니다|걸립니다|소요됩니다|예정입니다|두겠습니다)/;
+const RE_REQUEST = /(받을 수|받고 싶|주실 수|알 수|될까요|가능할까요|있을까요)/;
+const RE_REFUSAL = /(어렵습니다|불가합니다|불가능합니다|안 됩니다|드릴 수 없)/;
+const RE_CONDITION = /(주시면|하시면|되면|제출하시면|인증하시면)/;
+const RE_QUESTION = /(\?|까요|나요|죠|는지요|건가요)\s*$/;
+
+const SINO = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
+const NATIVE = { 하루: 1, 이틀: 2, 사흘: 3, 나흘: 4, 닷새: 5 };
+const WEEKDAY = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
+const DIGIT_WORD = { 공: '0', 영: '0', 일: '1', 이: '2', 삼: '3', 사: '4', 오: '5', 육: '6', 륙: '6', 칠: '7', 팔: '8', 구: '9' };
+
+// ---------- 날짜 유틸 (UTC 기준 YYYY-MM-DD) ----------
+const toDate = (s) => new Date(s + 'T00:00:00Z');
+const fmt = (d) => d.toISOString().slice(0, 10);
+function addDays(s, n) { const d = toDate(s); d.setUTCDate(d.getUTCDate() + n); return fmt(d); }
+function addBusinessDays(s, n) {
+  let d = s, left = n;
+  while (left > 0) {
+    d = addDays(d, 1);
+    const wd = toDate(d).getUTCDay();
+    if (wd !== 0 && wd !== 6 && !HOLIDAYS.has(d)) left--;
+  }
+  return d;
+}
+function parseNum(tok) {
+  if (/^\d+$/.test(tok)) return Number(tok);
+  if (tok === '십') return 10;
+  let m = tok.match(/^([이삼사오육칠팔구])?십([일이삼사오육칠팔구])?$/);
+  if (m) return (m[1] ? SINO[m[1]] : 1) * 10 + (m[2] ? SINO[m[2]] : 0);
+  return SINO[tok] ?? NaN;
+}
+const NUM = '(\\d+|[일이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|[일이삼사오육칠팔구])';
+
+// 문장 안의 기한 표현 → { due, dueFrom?, kind } | null
+function parseDeadline(text, callDate) {
+  const t = text.replace(/\s+/g, ' ');
+  let m = t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+  if (m) {
+    const y = Number(callDate.slice(0, 4));
+    let due = `${y}-${String(m[1]).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}`;
+    if (due < callDate) due = `${y + 1}${due.slice(4)}`;
+    return { due, kind: 'absolute' };
+  }
+  m = t.match(new RegExp(NUM + '\\s*(?:에서|~|-|부터)\\s*' + NUM + '\\s*영업일'));
+  if (m) return { due: addBusinessDays(callDate, parseNum(m[2])), dueFrom: addBusinessDays(callDate, parseNum(m[1])), kind: 'range' };
+  m = t.match(new RegExp(NUM + '\\s*영업일'));
+  if (m) return { due: addBusinessDays(callDate, parseNum(m[1])), kind: 'business_days' };
+  m = t.match(/(다음\s*주\s*)?(?:이번\s*주\s*)?([월화수목금토일])요일/);
+  if (m) {
+    const cd = toDate(callDate), cw = (cd.getUTCDay() + 6) % 7; // 월=0
+    const tw = (WEEKDAY[m[2]] + 6) % 7;
+    let diff = tw - cw + (m[1] ? 7 : 0);
+    if (diff < 0) diff += 7;
+    return { due: addDays(callDate, diff), kind: 'absolute' };
+  }
+  m = t.match(/(\d+)\s*일\s*(?:안에|이내|내로|내에|내)/);
+  if (m) return { due: addDays(callDate, Number(m[1])), kind: 'calendar_days' };
+  m = t.match(/(하루|이틀|사흘|나흘|닷새)/);
+  if (m) return { due: addDays(callDate, NATIVE[m[1]]), kind: 'calendar_days' };
+  if (/모레/.test(t)) return { due: addDays(callDate, 2), kind: 'absolute' };
+  if (/내일/.test(t)) return { due: addDays(callDate, 1), kind: 'absolute' };
+  if (/오늘/.test(t)) return { due: callDate, kind: 'absolute' };
+  return null;
+}
+
+function normalizeCaseNumber(s) {
+  if (!s) return null;
+  let t = s.replace(/엠/g, 'M').replace(/피/g, 'P').replace(/다시|대시|하이픈/g, '-');
+  t = t.replace(/[공영일이삼사오육륙칠팔구]/g, (c) => DIGIT_WORD[c]);
+  t = t.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  const m = t.replace(/-/g, '').match(/^([A-Z]{2})(\d{4})(\d{4})$/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+function topicOf(s) {
+  for (const [name, re] of TOPICS) if (re.test(s)) return name;
+  return null;
+}
+
+function splitSentences(segments) {
+  const out = [];
+  for (const seg of segments) {
+    // 1차: 문장부호, 2차: 문장부호가 없는 STT 결과를 한국어 종결어미 뒤에서 분리
+    const parts = String(seg.text)
+      .split(/(?<=[.?!])\s+/)
+      .flatMap((x) => x.split(/(?<=(?:니다|세요|어요|아요|해요|까요|나요|죠|에요|예요|네요|는데요|래요|요))\s+/))
+      .map((x) => x.trim()).filter(Boolean);
+    for (const p of parts) out.push({ text: p, start: seg.start ?? null, end: seg.end ?? null });
+  }
+  return out;
+}
+
+function extract(segments, { callDate }) {
+  const sents = splitSentences(segments);
+  const requests = [], promises = [], refusals = [];
+  let caseNumber = null, ctxTopic = null;
+
+  for (const s of sents) {
+    const text = s.text;
+    const topic = topicOf(text);
+    if (topic && topic !== 'callback') ctxTopic = topic;
+    const what = topic ?? ctxTopic;
+
+    const cm = text.match(/접수\s*번호[는은]?\s*(.+?)(?:입니다|이에요|예요|$)/);
+    if (cm) { const n = normalizeCaseNumber(cm[1]); if (n) caseNumber = n; }
+
+    const dl = parseDeadline(text, callDate);
+    const isQ = RE_QUESTION.test(text);
+
+    if (isQ && dl && RE_REQUEST.test(text)) {
+      if (what && !requests.some((r) => r.what === what)) {
+        requests.push({ what, wantedBy: dl.due, quote: text, start: s.start });
+      }
+      continue;
+    }
+    if (!isQ && RE_REFUSAL.test(text)) { refusals.push({ quote: text, start: s.start }); continue; }
+    if (!isQ && RE_PROMISE.test(text) && what) {
+      promises.push({
+        what, due: dl ? dl.due : null, dueFrom: dl?.dueFrom ?? null, kind: dl ? dl.kind : 'vague',
+        conditional: Boolean(dl) && RE_CONDITION.test(text), status: 'final', quote: text, start: s.start,
+      });
+    }
+  }
+
+  // 약속 정리: what별로 기한이 있는 약속 중 마지막이 final, 다른 날짜의 이전 약속은 superseded
+  const flags = new Set();
+  const whats = [...new Set(promises.map((p) => p.what))];
+  const finals = {};
+  for (const w of whats) {
+    const ps = promises.filter((p) => p.what === w);
+    const dated = ps.filter((p) => p.due);
+    if (dated.length) {
+      const last = dated[dated.length - 1];
+      for (const p of ps) if (p !== last) p.status = 'superseded';
+      if (dated.some((p) => p.due !== last.due)) flags.add('PROMISE_CHANGED');
+      finals[w] = last;
+    } else {
+      const last = ps[ps.length - 1];
+      for (const p of ps) if (p !== last) p.status = 'superseded';
+      finals[w] = last;
+    }
+  }
+  if (promises.length && !promises.some((p) => p.due)) flags.add('NO_DEADLINE');
+  if (Object.values(finals).some((p) => p.conditional)) flags.add('CONDITIONAL');
+  for (const r of requests) {
+    const f = finals[r.what];
+    if (f && f.due && f.due > r.wantedBy) flags.add('DEADLINE_MISMATCH');
+  }
+  if (refusals.length) flags.add('REFUSED');
+  if (!caseNumber) flags.add('NO_CASE_NUMBER');
+
+  return { caseNumber, requests, promises, refusals, flags: FLAG_SET.filter((f) => flags.has(f)) };
+}
+
+// ---------- 심사관용 영어 요약 (번역 API 없이 구조에서 생성) ----------
+const WHAT_EN = { refund: 'Refund', transfer_proof: 'Transfer-error certificate', card_history: 'Card statement', block_reason: 'Reason for payment block', callback: 'Call back' };
+const FLAG_EN = {
+  NO_DEADLINE: 'No date was promised', CONDITIONAL: 'Promise depends on a condition', PROMISE_CHANGED: 'Promise changed during the call',
+  DEADLINE_MISMATCH: 'Promised later than you asked', REFUSED: 'Part of your request was refused', NO_CASE_NUMBER: 'No case number given',
+};
+const dayName = (s) => toDate(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+function englishSummary(r) {
+  const lines = [];
+  for (const q of r.requests) lines.push(`You asked: ${WHAT_EN[q.what]} by ${dayName(q.wantedBy)}`);
+  for (const p of r.promises.filter((x) => x.status === 'final')) {
+    const when = p.due ? (p.dueFrom ? `${dayName(p.dueFrom)}–${dayName(p.due)}` : dayName(p.due)) : 'no date';
+    lines.push(`They promised: ${WHAT_EN[p.what]} — ${when}${p.conditional ? ' (if condition met)' : ''}`);
+  }
+  for (const f of r.flags) lines.push(`⚠ ${FLAG_EN[f]}`);
+  lines.push(`Case number: ${r.caseNumber ?? 'none'}`);
+  return lines;
+}
+
+// ---------- 재통화 스크립트 ----------
+const WHAT_KO = { refund: '환불', transfer_proof: '송금 오류 확인증', card_history: '카드 결제내역', block_reason: '차단 사유 회신', callback: '회신 전화' };
+function followUpScript(r, { callDate, today, agentName = '상담원' }) {
+  const out = [`안녕하세요. ${callDate}에 통화한 건으로 연락드렸습니다.`];
+  if (r.caseNumber) out.push(`접수번호는 ${r.caseNumber}입니다.`);
+  for (const p of r.promises.filter((x) => x.status === 'final')) {
+    if (p.due && p.due < today) out.push(`당시 ${agentName}께서 "${p.quote}"라고 안내하셨는데, 오늘(${today})까지 ${WHAT_KO[p.what]}이(가) 완료되지 않았습니다.`);
+    else if (!p.due) out.push(`당시 "${p.quote}"라는 안내만 받았습니다. ${WHAT_KO[p.what]} 완료 날짜를 구체적으로 알려 주세요.`);
+  }
+  const superseded = r.promises.filter((x) => x.status === 'superseded' && x.due);
+  if (superseded.length) out.push(`처음에는 "${superseded[0].quote}"라고 안내받았습니다. 안내가 바뀐 사유도 기록해 주세요.`);
+  if (!r.caseNumber) out.push('이번 통화의 접수번호를 꼭 알려 주세요.');
+  out.push('처리 예정일과 담당 부서를 문자나 이메일로도 보내 주실 수 있을까요?');
+  return out.join('\n');
+}
+
+
+// 약속 기한 → 캘린더 파일 (.ics). 기한 다음 날 오전 9시에 '재통화' 알림.
+const pad = (n) => String(n).padStart(2, '0');
+function promiseToIcs(p, { caseNumber, company = 'MintPay' }) {
+  const d = new Date(p.due + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1);
+  const ymd = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
+  const uid = `${caseNumber ?? 'nocase'}-${p.what}-${p.due}@callreceipt`;
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CallReceipt//KO', 'BEGIN:VEVENT',
+    `UID:${uid}`, `DTSTART:${ymd}T090000`, `DTEND:${ymd}T091500`,
+    `SUMMARY:[CallReceipt] ${company} 약속 기한 경과 확인 (${p.what})`,
+    `DESCRIPTION:약속 원문: ${p.quote.replace(/[,;]/g, ' ')} / 접수번호: ${caseNumber ?? '없음'}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:재통화 필요', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n');
+}
+
+
+const SCENARIOS = [{"id": "refund_A", "case": "refund", "variant": "A", "call_date": "2027-01-04", "turns": [["A", "안녕하세요, 민트페이 고객센터 이수진입니다. 무엇을 도와드릴까요?"], ["C", "지난주에 반품한 무선 이어폰 환불이 아직 안 들어왔어요."], ["A", "주문번호 확인해 보겠습니다. 잠시만 기다려 주세요."], ["H", 5], ["A", "확인해 보니 판매자 반품 승인이 오늘 완료됐습니다."], ["C", "이번 주 수요일까지는 환불받을 수 있을까요?"], ["A", "네, 1월 6일 수요일까지 결제하신 카드로 환불 처리해 드리겠습니다."], ["C", "접수번호도 알려 주세요."], ["A", "접수번호는 엠피 공일공사 다시 일이공칠입니다."], ["C", "네, 감사합니다."]]}, {"id": "refund_B", "case": "refund", "variant": "B", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 박지훈입니다."], ["C", "반품한 운동화 환불이 2주째 안 되고 있어요. 이번 주 수요일까지 받을 수 있을까요?"], ["A", "불편을 드려 죄송합니다. 판매자 측에 확인 요청을 넣어 두겠습니다."], ["C", "그럼 언제쯤 들어오는 건가요?"], ["A", "확인되는 대로 최대한 빨리 처리해 드리겠습니다."], ["C", "날짜를 알 수는 없나요?"], ["A", "지금은 판매자 회신을 기다리는 중이라서요. 조만간 연락드리겠습니다."], ["C", "알겠습니다."]]}, {"id": "refund_C", "case": "refund", "variant": "C", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 최유리입니다."], ["C", "반품 택배를 보냈는데 환불이 안 됐어요. 이번 주 수요일까지 환불될까요?"], ["A", "확인해 보니 판매자가 아직 반품 상품을 받지 못한 상태입니다."], ["C", "택배사에서는 배송 완료라고 나오는데요."], ["A", "그러면 송장 사진을 보내 주시면, 확인 후 3영업일 이내에 환불해 드리겠습니다."], ["C", "오늘 보내면 언제가 되는 거죠?"], ["A", "오늘 접수되면 1월 7일 목요일까지 처리됩니다."], ["C", "접수번호 알려 주세요."], ["A", "접수번호는 엠피 공일공사 다시 사오육공입니다."]]}, {"id": "refund_D", "case": "refund", "variant": "D", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 정하늘입니다."], ["C", "반품한 가방 환불을 카드 말고 제 계좌로 받고 싶어요. 이번 주 수요일까지 가능할까요?"], ["A", "죄송하지만 카드로 결제하신 건은 계좌 환불이 어렵습니다."], ["C", "그럼 어떻게 되는 건가요?"], ["A", "대신 카드 결제 취소로 1월 6일까지 처리해 드리겠습니다."], ["C", "접수번호 주세요."], ["A", "접수번호는 엠피 공일공사 다시 칠칠일구입니다."]]}, {"id": "refund_E", "case": "refund", "variant": "E", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 한도윤입니다."], ["C", "반품한 청소기 환불 문의드려요. 이번 주 수요일까지 받을 수 있을까요?"], ["A", "네, 반품 승인되어 있어서 내일 1월 5일까지 환불됩니다."], ["C", "다행이네요. 접수번호도 주세요."], ["A", "접수번호는 엠피 공일공사 다시 삼일사일입니다."], ["H", 6], ["A", "고객님, 다시 확인해 보니 부분 반품이라 판매자 정산 후 환불됩니다. 5영업일 정도 걸릴 수 있습니다."], ["C", "아까는 내일이라고 하셨잖아요."], ["A", "네, 최대한 빨리 처리되도록 요청해 두겠습니다."]]}, {"id": "transfer_A", "case": "transfer_proof", "variant": "A", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 이수진입니다."], ["C", "어제 앱에서 송금했는데 오류가 나서 돈은 빠져나갔는데 상대방이 못 받았대요."], ["A", "확인해 보니 시스템 오류로 송금이 보류된 상태입니다."], ["C", "은행에 제출해야 해서 송금 오류 확인증이 필요해요. 내일까지 받을 수 있을까요?"], ["A", "네, 확인증은 오늘 오후 6시까지 등록된 이메일로 보내 드리겠습니다."], ["C", "접수번호도 알려 주세요."], ["A", "접수번호는 엠피 공일공사 다시 이팔팔공입니다."]]}, {"id": "transfer_B", "case": "transfer_proof", "variant": "B", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 박지훈입니다."], ["C", "송금 오류 때문에 확인증이 필요한데요, 내일까지 받을 수 있을까요?"], ["A", "해당 건은 담당 부서에서 발급하고 있습니다."], ["C", "그럼 언제 받을 수 있어요?"], ["A", "부서에 전달해서 순차적으로 보내 드리겠습니다."], ["C", "대략적인 날짜라도 알 수 있을까요?"], ["A", "담당 부서에서 확인 후 연락드릴 예정입니다."]]}, {"id": "transfer_C", "case": "transfer_proof", "variant": "C", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 최유리입니다."], ["C", "송금 오류 확인증이 필요해요. 내일까지 받을 수 있을까요?"], ["A", "본인 확인을 위해 신분증 사본을 앱으로 제출해 주셔야 합니다."], ["C", "지금 바로 올릴 수 있어요."], ["A", "신분증이 확인되면 1영업일 이내에 확인증을 보내 드립니다."], ["C", "그럼 내일 받을 수 있는 거죠?"], ["A", "네, 오늘 제출하시면 1월 5일까지 발송됩니다."], ["C", "접수번호는요?"], ["A", "접수번호는 엠피 공일공사 다시 육공공삼입니다."]]}, {"id": "transfer_D", "case": "transfer_proof", "variant": "D", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 정하늘입니다."], ["C", "송금 오류 확인증을 내일까지 종이 서류로 우편 받을 수 있을까요?"], ["A", "죄송하지만 우편 발송은 불가합니다."], ["A", "대신 전자 확인증을 오늘 중으로 이메일로 보내 드리겠습니다."], ["C", "은행에서 전자 문서도 받아 줄지 모르겠네요."], ["A", "전자 확인증에도 직인이 들어가 있어서 대부분 제출 가능합니다."], ["C", "접수번호 알려 주세요."], ["A", "접수번호는 엠피 공일공사 다시 오일일팔입니다."]]}, {"id": "transfer_E", "case": "transfer_proof", "variant": "E", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 한도윤입니다."], ["C", "송금 오류 확인증이 필요해요. 내일까지 받을 수 있을까요?"], ["A", "네, 오늘 중으로 문자로 보내 드리겠습니다."], ["C", "접수번호도 부탁드려요."], ["A", "접수번호는 엠피 공일공사 다시 구구공이입니다."], ["H", 6], ["A", "고객님, 확인해 보니 오류 원인 조사가 끝나야 확인증 발급이 가능합니다. 3영업일 정도 걸리겠습니다."], ["C", "내일 은행에 내야 하는데요."], ["A", "조사가 빨리 끝나도록 요청해 드리겠습니다."]]}, {"id": "card_A", "case": "card_history", "variant": "A", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 이수진입니다."], ["C", "작년 10월부터 12월까지 카드 결제내역이 필요해요. 5일 안에 받을 수 있을까요?"], ["A", "네, 기간별 결제내역서는 1월 7일 목요일까지 이메일로 보내 드리겠습니다."], ["C", "보험사 제출용이라 회사 직인이 필요해요."], ["A", "직인 포함해서 발급해 드리겠습니다."], ["C", "접수번호 알려 주세요."], ["A", "접수번호는 엠피 공일공사 다시 팔이사공입니다."]]}, {"id": "card_B", "case": "card_history", "variant": "B", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 박지훈입니다."], ["C", "작년 하반기 카드 결제내역을 5일 안에 받을 수 있을까요?"], ["A", "기간이 길어서 담당 부서 확인이 필요합니다."], ["C", "그럼 언제쯤 받을 수 있죠?"], ["A", "최대한 빠르게 처리해 드리겠습니다."], ["C", "접수번호라도 알려 주세요."], ["A", "접수는 고객님 전화번호로 되어 있어서 따로 번호는 없습니다."]]}, {"id": "card_C", "case": "card_history", "variant": "C", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 최유리입니다."], ["C", "작년 10월부터 12월까지 카드 결제내역이 필요해요. 5일 안에 받을 수 있을까요?"], ["A", "3개월 이상 기간은 본인 확인 서류를 제출해 주셔야 합니다."], ["C", "어떤 서류요?"], ["A", "신분증 사본입니다. 서류가 접수되면 7영업일 이내에 발송해 드립니다."], ["C", "오늘 바로 내면 언제쯤이에요?"], ["A", "오늘 접수되면 1월 13일 수요일까지 보내 드리겠습니다."], ["C", "접수번호 알려 주세요."], ["A", "접수번호는 엠피 공일공사 다시 일일오공입니다."]]}, {"id": "card_D", "case": "card_history", "variant": "D", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 정하늘입니다."], ["C", "작년 1년 치 카드 결제내역을 엑셀 파일로 5일 안에 받을 수 있을까요?"], ["A", "죄송하지만 엑셀 파일 형태로는 발급이 어렵습니다."], ["A", "대신 PDF 결제내역서를 1월 8일 금요일까지 보내 드리겠습니다."], ["C", "PDF라도 괜찮아요. 접수번호 주세요."], ["A", "접수번호는 엠피 공일공사 다시 사사삼칠입니다."]]}, {"id": "card_E", "case": "card_history", "variant": "E", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 한도윤입니다."], ["C", "10월부터 12월까지 카드 결제내역이 필요한데요, 5일 안에 받을 수 있을까요? 보험 청구에 내야 해서요."], ["A", "네 고객님, 이번 주 금요일까지 등록된 메일로 보내 드리겠습니다."], ["C", "금요일이면 8일이죠? 접수번호도 알려 주세요."], ["A", "접수번호는 엠피 공일공사 다시 삼삼팔일입니다."], ["H", 8], ["A", "고객님, 확인해 보니 3개월 치는 담당 부서 이관이라 7에서 10영업일 정도 걸릴 수 있습니다."], ["C", "아까는 금요일이라고 하셨잖아요."], ["A", "네, 최대한 빨리 처리되도록 요청해 두겠습니다."]]}, {"id": "block_A", "case": "block_reason", "variant": "A", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 이수진입니다."], ["C", "휴대폰 소액결제가 갑자기 막혔어요. 차단된 사유를 이틀 안에 알려 주실 수 있을까요?"], ["A", "확인해 보니 이상 거래 탐지로 일시 차단된 상태입니다."], ["C", "정확한 사유를 서면으로 받고 싶어요."], ["A", "네, 차단 사유서를 내일 1월 5일까지 문자로 보내 드리겠습니다."], ["C", "접수번호도 부탁드려요."], ["A", "접수번호는 엠피 공일공사 다시 칠공이오입니다."]]}, {"id": "block_B", "case": "block_reason", "variant": "B", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 박지훈입니다."], ["C", "소액결제가 막혔는데 이유를 이틀 안에 알 수 있을까요?"], ["A", "차단 사유는 보안 정책상 담당 부서에서만 확인할 수 있습니다."], ["C", "그럼 언제 알려 주시는데요?"], ["A", "확인되는 대로 연락드리겠습니다."], ["C", "대충이라도 언제쯤인지요?"], ["A", "가능한 한 빨리 안내해 드리겠습니다."]]}, {"id": "block_C", "case": "block_reason", "variant": "C", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 최유리입니다."], ["C", "소액결제 차단 사유를 이틀 안에 받을 수 있을까요?"], ["A", "본인 명의 확인이 필요합니다. 앱에서 본인 인증을 완료해 주시면, 1영업일 이내에 사유를 회신해 드립니다."], ["C", "지금 바로 할게요."], ["A", "오늘 인증하시면 1월 5일까지 회신됩니다."], ["C", "접수번호는요?"], ["A", "접수번호는 엠피 공일공사 다시 이이육구입니다."]]}, {"id": "block_D", "case": "block_reason", "variant": "D", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 정하늘입니다."], ["C", "소액결제 차단 사유를 이틀 안에 이메일로 받을 수 있을까요?"], ["A", "죄송하지만 차단 사유의 세부 내용은 보안상 서면 제공이 불가합니다."], ["A", "대신 내일 1월 5일까지 담당자가 전화로 직접 설명해 드리겠습니다."], ["C", "그럼 전화 꼭 부탁드려요. 접수번호도요."], ["A", "접수번호는 엠피 공일공사 다시 오삼공일입니다."]]}, {"id": "block_E", "case": "block_reason", "variant": "E", "call_date": "2027-01-04", "turns": [["A", "민트페이 고객센터 한도윤입니다."], ["C", "소액결제 차단 사유를 이틀 안에 받을 수 있을까요?"], ["A", "네, 오늘 중으로 사유를 문자로 보내 드리겠습니다."], ["C", "접수번호도 주세요."], ["A", "접수번호는 엠피 공일공사 다시 일팔공육입니다."], ["H", 6], ["A", "고객님, 이 건은 통신사 확인이 필요해서 5영업일 정도 소요됩니다."], ["C", "이틀 안에 알려 주신다면서요."], ["A", "통신사에 빠른 회신을 요청해 두겠습니다."]]}];
+const CASE_EN={refund:'Refund',transfer:'Transfer error',card:'Card statement',block:'Payment block'};
+const VARIANT_EN={A:'clean promise',B:'vague — no date',C:'conditional promise',D:'refused',E:'promise changed'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mode='demo', last=null;
+const sel=$('scenario');
+for(const s of SCENARIOS){const o=document.createElement('option');o.value=s.id;o.textContent=`${CASE_EN[s.case]} · ${s.variant} — ${VARIANT_EN[s.variant]} (${s.id})`;sel.appendChild(o);}
+sel.value='card_E';
+function setMode(m){mode=m;for(const t of['demo','paste','voice']){$('tab-'+t).setAttribute('aria-selected',t===m);$('pane-'+t).hidden=t!==m;}
+ if(m==='demo'){$('calldate').value=SCENARIOS.find(s=>s.id===sel.value).call_date;}}
+for(const t of['demo','paste','voice'])$('tab-'+t).onclick=()=>setMode(t);
+sel.onchange=()=>{$('calldate').value=SCENARIOS.find(s=>s.id===sel.value).call_date;};
+$('calldate').value='2027-01-04';
+function currentInput(){
+ if(mode==='demo'){const s=SCENARIOS.find(x=>x.id===sel.value);
+   return{turns:s.turns.filter(t=>t[0]!=='H').map(t=>({who:t[0],text:t[1]})),callDate:s.call_date};}
+ const raw=(mode==='paste'?$('paste').value:$('voice-text').value).trim();
+ const turns=raw.split(/\n+/).map(line=>{const m=line.match(/^(상담원|고객|A|C)\s*[:：]\s*(.*)$/);
+   return m?{who:(m[1]==='상담원'||m[1]==='A')?'A':'C',text:m[2]}:{who:'A',text:line};}).filter(t=>t.text);
+ return{turns,callDate:$('calldate').value||new Date().toISOString().slice(0,10)};
+}
+const dayName2=s=>new Date(s+'T00:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+function run(){
+ const{turns,callDate}=currentInput();
+ if(!turns.length){$('result').innerHTML='<p class="empty">Add a transcript first.</p>';return;}
+ $('transcript').innerHTML=turns.map(t=>`<div class="turn ${t.who}"><b>${t.who==='A'?'Agent':'You'}</b>${esc(t.text)}</div>`).join('');
+ const r=extract(turns.map(t=>({text:t.text})),{callDate});
+ last={r,callDate};
+ const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${dayName2(q.wantedBy)}</b></div><div class="quote">“${esc(q.quote)}”</div>`).join('')||'<div class="kv"><span>You asked</span><b>—</b></div>';
+ const prom=r.promises.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>They promised · ${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?(p.dueFrom?dayName2(p.dueFrom)+' – ':'')+dayName2(p.due):'no date'}${p.conditional?' *':''}</b></div><div class="quote">“${esc(p.quote)}”</div>`).join('')||'<div class="kv"><span>They promised</span><b>nothing dated</b></div>';
+ const flags=r.flags.length?r.flags.map(f=>`<div class="flag">⚠ <span><b>${f}</b> — ${esc(englishSummary({requests:[],promises:[],flags:[f],caseNumber:null})[0].replace('⚠ ',''))}</span></div>`).join('')
+   :'<div class="flag ok">✓ <span><b>No mismatch.</b> The promise matches what you asked for, with a date and a case number.</span></div>';
+ $('result').innerHTML=`<div class="receipt"><h3>CALL RECEIPT</h3><div class="c">Call date ${callDate} · Case ${esc(r.caseNumber??'none given')}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}<div class="hr"></div><div class="c">* conditional promise · keep this receipt until the money lands</div></div>${flags}`;
+ $('actions').hidden=false;
+ $('followup').textContent=followUpScript(r,{callDate,today:new Date().toISOString().slice(0,10)});
+}
+$('run').onclick=run;
+async function copyText(t,btn){try{await navigator.clipboard.writeText(t);btn.textContent='Copied ✓';}catch{btn.textContent='Copy failed — select manually';}
+ setTimeout(()=>btn.textContent=btn.dataset.label,1800);}
+for(const id of['copy-summary','copy-follow']){const b=$(id);b.dataset.label=b.textContent;}
+$('copy-summary').onclick=e=>last&&copyText(englishSummary(last.r).join('\n'),e.target);
+$('copy-follow').onclick=e=>copyText($('followup').textContent,e.target);
+$('dl-ics').onclick=()=>{if(!last)return;const p=last.r.promises.find(x=>x.status==='final'&&x.due);
+ if(!p){alert('No dated promise to remind about — that is exactly the problem this receipt documents.');return;}
+ const blob=new Blob([promiseToIcs(p,{caseNumber:last.r.caseNumber})],{type:'text/calendar'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='callreceipt-reminder.ics';a.click();URL.revokeObjectURL(a.href);};
+// Dictation (browser built-in; graceful fallback)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){$('rec').disabled=true;$('rec').textContent='Dictation not supported in this browser — demo & paste still work';}
+else{let rec=null,on=false;
+ $('rec').onclick=()=>{if(on){rec.stop();return;}
+  rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=false;
+  rec.onresult=e=>{for(const res of e.results)if(res.isFinal)$('voice-text').value+=res[0].transcript+'\n';};
+  rec.onend=()=>{on=false;$('rec').textContent='● Start dictating';};
+  rec.onerror=()=>{on=false;$('rec').textContent='● Start dictating (error — try again)';};
+  rec.start();on=true;$('rec').textContent='■ Stop dictating';};}
+run();
+</script>
+</body>
+</html>
