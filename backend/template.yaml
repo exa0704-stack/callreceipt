@@ -6,7 +6,26 @@ Parameters:
   AllowedOrigin:
     Type: String
     Default: https://callreceipt.amplify.app
+  AlertEmail:
+    Type: String
+    Default: exa0704@gmail.com
+    Description: Email for invocation alarm notifications (SNS subscription must be confirmed)
 Resources:
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: CallReceipt invocation alerts
+  AlertSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+  ShareFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/callreceipt-share
+      RetentionInDays: 1
   SharesTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -23,6 +42,11 @@ Resources:
       Runtime: nodejs20.x
       MemorySize: 256
       Timeout: 10
+      LoggingConfig:
+        LogFormat: JSON
+        ApplicationLogLevel: WARN
+        SystemLogLevel: WARN
+        LogGroup: !Ref ShareFunctionLogGroup
       Environment: { Variables: { TABLE: !Ref SharesTable } }
       Policies:
         - Statement:
@@ -39,14 +63,16 @@ Resources:
   InvocationAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmDescription: CallReceipt share function >30000 invocations/day
+      AlarmDescription: CallReceipt share function >5000 invocations/day
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
       Namespace: AWS/Lambda
       MetricName: Invocations
       Dimensions: [{ Name: FunctionName, Value: !Ref ShareFunction }]
       Statistic: Sum
       Period: 86400
       EvaluationPeriods: 1
-      Threshold: 30000
+      Threshold: 5000
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
 Outputs:
