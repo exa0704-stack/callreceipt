@@ -88,10 +88,12 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 <div class="row">
 <button class="ghost" id="copy-summary">Copy summary</button>
 <button class="ghost" id="dl-ics">Calendar reminder (.ics)</button>
+<button class="ghost" id="share-link">Create share link</button>
 </div>
 <label for="followup">If they miss the date — say this (Korean)</label>
 <pre id="followup"></pre>
 <div class="row"><button class="ghost" id="copy-follow">Copy follow-up script</button></div>
+<p class="sub" id="share-note"></p><p class="sub" id="share-out"></p>
 </div>
 </section>
 </main>
@@ -367,6 +369,37 @@ $('dl-ics').onclick=()=>{if(!last)return;const p=last.r.promises.find(x=>x.statu
  if(!p){alert('No dated promise to remind about — that is exactly the problem this receipt documents.');return;}
  const blob=new Blob([promiseToIcs(p,{caseNumber:last.r.caseNumber})],{type:'text/calendar'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='callreceipt-reminder.ics';a.click();URL.revokeObjectURL(a.href);};
+
+// Share links (optional backend; disabled until SHARE_API is configured)
+const SHARE_API='';
+(function(){
+ const btn=$('share-link'),note=$('share-note'),out=$('share-out');
+ if(!SHARE_API){btn.disabled=true;btn.textContent='Share link (coming soon)';note.textContent='Share links are not enabled yet — copy the summary instead.';}
+ else note.textContent='Sharing uploads only this receipt (dates, flags, quotes) — never audio or the full transcript. Links expire in 30 days.';
+ btn.onclick=async()=>{if(!SHARE_API||!last)return;btn.disabled=true;out.textContent='Creating link…';
+  try{const res=await fetch(SHARE_API.replace(/\/$/,'')+'/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({receipt:{callDate:last.callDate,...last.r}})});
+   const d=await res.json();if(!res.ok)throw new Error(d.error||res.status);
+   const url=location.origin+location.pathname+'?r='+d.shareId;
+   out.innerHTML='Share link: <a href="'+esc(url)+'">'+esc(url)+'</a>';
+   try{await navigator.clipboard.writeText(url);out.innerHTML+=' (copied ✓)';}catch{}
+  }catch(e){out.textContent='Could not create share link ('+e.message+'). Copy the summary instead.';}
+  btn.disabled=false;};
+ // Shared receipt view ?r=<id>
+ const rid=new URLSearchParams(location.search).get('r');
+ if(rid&&SHARE_API){fetch(SHARE_API.replace(/\/$/,'')+'/share/'+encodeURIComponent(rid)).then(r=>r.json().then(d=>({ok:r.ok,d}))).then(({ok,d})=>{
+   if(!ok)throw new Error(d.error||'not found');
+   last={r:d.receipt,callDate:d.receipt.callDate};
+   $('result').innerHTML='<p class="sub">Shared receipt (read-only, expires '+new Date(d.expiresAt*1000).toLocaleDateString()+')</p>';
+   runShared(d.receipt,d.receipt.callDate);
+  }).catch(e=>{$('result').innerHTML='<p class="empty">This share link is invalid or expired.</p>';});}
+ function runShared(r,callDate){
+   const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${esc(q.wantedBy||'—')}</b></div><div class="quote">“${esc(q.quote||'')}”</div>`).join('');
+   const prom=r.promises.map(x=>`<div class="kv ${x.status==='superseded'?'superseded':''}"><span>They promised · ${esc(x.what)}</span><b>${esc(x.due||'no date')}</b></div><div class="quote">“${esc(x.quote||'')}”</div>`).join('');
+   $('result').innerHTML+=`<div class="receipt"><h3>CALL RECEIPT</h3><div class="c">Call date ${esc(callDate)} · Case ${esc(r.caseNumber??'none given')}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}</div>`+(r.flags.length?r.flags.map(f=>`<div class="flag">⚠ <span><b>${esc(f)}</b></span></div>`).join(''):'<div class="flag ok">✓ No mismatch.</div>');
+   $('actions').hidden=false;$('followup').textContent=followUpScript(r,{callDate,today:new Date().toISOString().slice(0,10)});
+ }
+})();
+
 // Dictation (browser built-in; graceful fallback)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){$('rec').disabled=true;$('rec').textContent='Dictation not supported in this browser — demo & paste still work';}
