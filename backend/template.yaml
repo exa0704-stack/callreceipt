@@ -23,7 +23,6 @@ Resources:
       Runtime: nodejs20.x
       MemorySize: 256
       Timeout: 10
-      ReservedConcurrentExecutions: 5
       Environment: { Variables: { TABLE: !Ref SharesTable } }
       Policies:
         - Statement:
