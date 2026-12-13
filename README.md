@@ -44,20 +44,77 @@ engine test suite passes 23/23.
 Open `index.html` in any browser, or serve the folder with any static
 server. No build step.
 
-## Deploying on AWS Amplify
+## Deploy with Amplify
 
-Connect this repository in the Amplify console (Host web app → GitHub).
-No build is required: leave the install step empty, set the build command
-to `true`, output directory `.` (the `amplify.yml` in this repo records the
-same no-build intent). One static page on the free tier — **running cost
-$0 by design**: no backend, no database, no paid service in the stack.
+CallReceipt is a plain static HTML site — one `index.html`, no build step,
+no backend, no database. It runs entirely on the Amplify free tier at
+**$0 by design**.
 
-## AWS Agent Toolkit — Amplify skill
+### What the build settings mean
 
-[FILL AFTER REAL SKILL USE: describe installing the AWS Amplify skill from
-the AWS Agent Toolkit and how it was used to build/deploy this app, with
-dates and evidence links. This section must not be published before that
-real use happens.]
+The `amplify.yml` in this repository records the no-build intent for a
+console (Gen 1) git-connected deploy. For the **Amplify Gen 3 CLI**
+(`aws amplifygen3`), the equivalent settings in `amplify.jsonc` are:
+
+```jsonc
+{
+  "name": "callreceipt",
+  "deploy": {
+    "install": "true",
+    "build": "true",
+    "output_directory": "."
+  }
+}
+```
+
+- `install` and `build` are set to `"true"` (the shell no-op) because there
+  is nothing to install or build.
+- `output_directory` is `.` — the repository root, where `index.html` lives.
+
+### Deploy with the Amplify Gen 3 CLI
+
+```bash
+# 1. Verify credentials
+aws amplifygen3 app list
+
+# 2. Create the app (reads amplify.jsonc; generates it if absent)
+aws amplifygen3 create --name callreceipt
+
+# 3. Deploy to the preview environment
+aws amplifygen3 deploy
+
+# 4. (Optional) Connect the GitHub repository for automatic git deploys
+aws amplifygen3 app edit --git . --git-branch main
+```
+
+After step 3 the CLI prints a `Visit:` URL (the live site) and a `Monitor:`
+URL (the Amplify console). The deploy uploads the working tree, runs the
+no-op install and build, and serves `index.html` from the output directory.
+
+To promote to production after confirming the preview looks correct:
+
+```bash
+aws amplifygen3 deploy -e production
+```
+
+### Deploy via the Amplify console (Gen 1 / git-connected)
+
+Connect the repository under **Host web app → GitHub**. The `amplify.yml`
+at the repository root is detected automatically. Build settings it encodes:
+
+| Setting | Value |
+|---|---|
+| Install command | *(empty)* |
+| Build command | `true` |
+| Output directory | `.` |
+
+No environment variables, secrets, backend, or paid add-ons are needed.
+
+### Cost
+
+The only resource is a single static file served from Amplify's CDN. The
+app has no backend, no database, no AI API, and no audio upload. It stays
+within the Amplify free tier indefinitely for typical usage.
 
 ## License
 
