@@ -178,8 +178,10 @@ function parseDeadline(text, callDate) {
   if (m) return { due: addDays(callDate, Number(m[1])), kind: 'calendar_days' };
   m = t.match(/(하루|이틀|사흘|나흘|닷새)/);
   if (m) return { due: addDays(callDate, NATIVE[m[1]]), kind: 'calendar_days' };
+  if (/그글피/.test(t)) return { due: addDays(callDate, 4), kind: 'absolute' };
+  if (/글피|다다음\s*날/.test(t)) return { due: addDays(callDate, 3), kind: 'absolute' };
   if (/모레/.test(t)) return { due: addDays(callDate, 2), kind: 'absolute' };
-  if (/내일/.test(t)) return { due: addDays(callDate, 1), kind: 'absolute' };
+  if (/내일|다음\s*날|익일/.test(t)) return { due: addDays(callDate, 1), kind: 'absolute' };
   if (/오늘/.test(t)) return { due: callDate, kind: 'absolute' };
   return null;
 }
