@@ -119,7 +119,7 @@ const TOPICS = [ // 우선순위 순서. callback은 맥락 주제를 바꾸지 
   ['refund', /환불|반품|취소/],
   ['callback', /연락|전화/],
 ];
-const RE_PROMISE = /(드리겠습니다|드릴게요|드립니다|(처리|환불|발송|회신|발급)됩니다|걸릴 수 있습니다|걸리겠습니다|걸립니다|소요됩니다|예정입니다|두겠습니다)/;
+const RE_PROMISE = /(드리겠습니다|드릴게요|드립니다|(처리|환불|발송|회신|발급)됩니다|걸릴 수 있습니다|걸리겠습니다|걸립니다|소요됩니다|예정입니다|두겠습니다|연기하겠습니다|연기됩니다|미루겠습니다)/;
 const RE_REQUEST = /(받을 수|받고 싶|주실 수|알 수|될까요|가능할까요|있을까요)/;
 const RE_REFUSAL = /(어렵습니다|불가합니다|불가능합니다|안 됩니다|드릴 수 없)/;
 const RE_CONDITION = /(주시면|하시면|되면|제출하시면|인증하시면)/;
@@ -166,11 +166,12 @@ function parseDeadline(text, callDate) {
   if (m) return { due: addBusinessDays(callDate, parseNum(m[2])), dueFrom: addBusinessDays(callDate, parseNum(m[1])), kind: 'range' };
   m = t.match(new RegExp(NUM + '\\s*영업일'));
   if (m) return { due: addBusinessDays(callDate, parseNum(m[1])), kind: 'business_days' };
-  m = t.match(/(다음\s*주\s*)?(?:이번\s*주\s*)?([월화수목금토일])요일/);
+  m = t.match(/(그\s*다음\s*주\s*|다다음\s*주\s*|다음\s*주\s*)?(?:이번\s*주\s*)?([월화수목금토일])요일/);
   if (m) {
     const cd = toDate(callDate), cw = (cd.getUTCDay() + 6) % 7; // 월=0
     const tw = (WEEKDAY[m[2]] + 6) % 7;
-    let diff = tw - cw + (m[1] ? 7 : 0);
+    // 그 다음 주/다다음 주 = 2주 뒤, 다음 주 = 1주 뒤
+    let diff = tw - cw + (m[1] ? (/그|다다음/.test(m[1]) ? 14 : 7) : 0);
     if (diff < 0) diff += 7;
     return { due: addDays(callDate, diff), kind: 'absolute' };
   }
