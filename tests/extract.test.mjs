@@ -41,6 +41,25 @@ test('상대 날짜: 다음날/익일/글피 (실사용 사례)', () => {
   const r = extract([{text:'확인해서 다음날까지 연락을 드리겠습니다.'}], {callDate:c});
   assert.ok(!r.flags.includes('NO_DEADLINE'), JSON.stringify(r.flags));
 });
+test('약속 연기: 그 다음 주 월요일 (실사용 사례)', () => {
+  const c = '2027-01-04'; // 월요일
+  assert.equal(parseDeadline('다음 주 화요일까지 환불 처리해드리겠습니다', c).due, '2027-01-12');
+  assert.equal(parseDeadline('그 다음 주 월요일로 연기하겠습니다', c).due, '2027-01-18');
+  assert.equal(parseDeadline('다다음 주 월요일로 미루겠습니다', c).due, '2027-01-18');
+  const lines = [
+    '홈쇼핑으로 옷을 구입했는데 사이즈가 맞지 않아 환불 요청합니다.',
+    '다음 주 화요일까지 환불 처리해드리겠습니다.',
+    '환불 처리가 되지 않았습니다.',
+    '카드사 환불 처리가 지연되었습니다. 그 다음 주 월요일로 연기하겠습니다.',
+  ];
+  const r = extract(lines.map((text) => ({ text })), { callDate: c });
+  assert.deepEqual(r.flags, ['PROMISE_CHANGED', 'NO_CASE_NUMBER']);
+  assert.equal(r.promises.length, 2);
+  assert.equal(r.promises[0].due, '2027-01-12');
+  assert.equal(r.promises[0].status, 'superseded');
+  assert.equal(r.promises[1].due, '2027-01-18');
+  assert.equal(r.promises[1].status, 'final');
+});
 test('접수번호 정규화', () => {
   assert.equal(normalizeCaseNumber('엠피 공일공사 다시 삼삼팔일'), 'MP-0104-3381');
   assert.equal(normalizeCaseNumber('MP 0104-3381'), 'MP-0104-3381');
