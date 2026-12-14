@@ -29,6 +29,18 @@ test('기한 표현 파싱', () => {
   assert.deepEqual(parseDeadline('칠에서 십 영업일', c), { due: '2027-01-18', dueFrom: '2027-01-13', kind: 'range' });
   assert.equal(parseDeadline('최대한 빨리', c), null);
 });
+test('상대 날짜: 다음날/익일/글피 (실사용 사례)', () => {
+  const c = '2027-01-04';
+  assert.equal(parseDeadline('확인해서 다음날까지 연락을 드리겠습니다', c).due, '2027-01-05');
+  assert.equal(parseDeadline('다음 날까지 연락드리겠습니다', c).due, '2027-01-05');
+  assert.equal(parseDeadline('익일까지 회신드리겠습니다', c).due, '2027-01-05');
+  assert.equal(parseDeadline('내일까지', c).due, '2027-01-05');
+  assert.equal(parseDeadline('모레까지', c).due, '2027-01-06');
+  assert.equal(parseDeadline('글피까지', c).due, '2027-01-07');
+  assert.equal(parseDeadline('다다음날까지', c).due, '2027-01-07');
+  const r = extract([{text:'확인해서 다음날까지 연락을 드리겠습니다.'}], {callDate:c});
+  assert.ok(!r.flags.includes('NO_DEADLINE'), JSON.stringify(r.flags));
+});
 test('접수번호 정규화', () => {
   assert.equal(normalizeCaseNumber('엠피 공일공사 다시 삼삼팔일'), 'MP-0104-3381');
   assert.equal(normalizeCaseNumber('MP 0104-3381'), 'MP-0104-3381');
