@@ -585,8 +585,8 @@ function englishSummary(r) {
     calls.forEach((c, i) => {
       const ps = r.promises.filter((p) => (p.callIndex || 1) === i + 1);
       const detail = ps.length
-        ? ps.map((p) => `"${p.quote}"${p.due ? ` (due ${dayName(p.due)})` : ' (no date)'}`).join('; ')
-        : (c.quotes || []).map((q) => `"${q}"`).join('; ');
+        ? ps.map((p) => `${p.quote ? `"${p.quote}"` : (WHAT_EN[p.what] || p.what)}${p.due ? ` (due ${dayName(p.due)})` : ' (no date)'}`).join('; ')
+        : (c.quotes || []).filter(Boolean).map((q) => `"${q}"`).join('; ');
       lines.push(`Call ${i + 1} (${c.callDate}): ${detail}`);
     });
   }
@@ -607,7 +607,7 @@ function followUpScript(r, { callDate, today, agentName = '상담원' }) {
     ordered.forEach((p, i) => {
       const d = p.callDate || calls[(p.callIndex || 1) - 1]?.callDate || firstDate;
       const verb = i === 0 ? '안내받았습니다' : '다시 안내받았습니다';
-      out.push(`${d} 통화에서는 "${p.quote}"라고 ${verb}.`);
+      out.push(p.quote ? `${d} 통화에서는 "${p.quote}"라고 ${verb}.` : `${d} 통화에서는 ${WHAT_KO[p.what] || '약속'} 약속을 ${verb}.`);
     });
     const fin = [...r.promises].reverse().find((p) => p.status === 'final');
     if (fin?.due && fin.due < today) out.push(`그런데 오늘(${today})까지 ${WHAT_KO[fin.what] || '약속'}이(가) 완료되지 않았습니다.`);
@@ -618,11 +618,11 @@ function followUpScript(r, { callDate, today, agentName = '상담원' }) {
     return out.join('\n');
   }
   for (const p of r.promises.filter((x) => x.status === 'final')) {
-    if (p.due && p.due < today) out.push(`당시 ${agentName}께서 "${p.quote}"라고 안내하셨는데, 오늘(${today})까지 ${WHAT_KO[p.what]}이(가) 완료되지 않았습니다.`);
-    else if (!p.due) out.push(`당시 "${p.quote}"라는 안내만 받았습니다. ${WHAT_KO[p.what]} 완료 날짜를 구체적으로 알려 주세요.`);
+    if (p.due && p.due < today) out.push(p.quote ? `당시 ${agentName}께서 "${p.quote}"라고 안내하셨는데, 오늘(${today})까지 ${WHAT_KO[p.what]}이(가) 완료되지 않았습니다.` : `당시 ${WHAT_KO[p.what] || '약속'}을(를) ${p.due}까지 완료하기로 안내받았는데, 오늘(${today})까지 완료되지 않았습니다.`);
+    else if (!p.due) out.push(p.quote ? `당시 "${p.quote}"라는 안내만 받았습니다. ${WHAT_KO[p.what]} 완료 날짜를 구체적으로 알려 주세요.` : `당시 ${WHAT_KO[p.what] || '약속'} 완료 날짜를 받지 못했습니다. 구체적인 날짜를 알려 주세요.`);
   }
   const superseded = r.promises.filter((x) => x.status === 'superseded' && x.due);
-  if (superseded.length) out.push(`처음에는 "${superseded[0].quote}"라고 안내받았습니다. 안내가 바뀐 사유도 기록해 주세요.`);
+  if (superseded.length) out.push(superseded[0].quote ? `처음에는 "${superseded[0].quote}"라고 안내받았습니다. 안내가 바뀐 사유도 기록해 주세요.` : '처음 안내와 약속이 달라졌습니다. 안내가 바뀐 사유도 기록해 주세요.');
   if (!r.caseNumber) out.push('이번 통화의 접수번호를 꼭 알려 주세요.');
   out.push('처리 예정일과 담당 부서를 문자나 이메일로도 보내 주실 수 있을까요?');
   return out.join('\n');
@@ -674,7 +674,7 @@ const TRANSLATIONS = {"refund_A":["Hello, this is Sujin Lee at MintPay customer 
 const CASE_EN={refund:'Refund',transfer_proof:'Transfer error',card_history:'Card statement',block_reason:'Payment block'};
 const VARIANT_EN={A:'clean promise',B:'vague. no date',C:'conditional promise',D:'refused',E:'promise changed'};
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let mode='quick', tapWhat='refund', tapDue=null, tapDueSet=false, quickWanted=null, quickCaseGiven=false, last=null, showEnglish=false, lastTurns=null, lastScenarioId=null;
 const sel=$('scenario');
 for(const s of SCENARIOS){const o=document.createElement('option');o.value=s.id;o.textContent=`${CASE_EN[s.case]} · ${s.variant}. ${VARIANT_EN[s.variant]} (${s.id})`;sel.appendChild(o);}
@@ -729,20 +729,21 @@ function renderTranscript(){
  $('transcript').innerHTML=lastTurns.map((t,i)=>`<div class="turn ${t.who}"><b>${t.who==='A'?'Agent':'You'}</b>${esc(t.text)}${en&&en[i]?`<span class="en">EN: ${esc(en[i])}</span>`:''}</div>`).join('');
 }
 $('show-en').onchange=e=>{showEnglish=e.target.checked;renderTranscript();};
+const quoteHtml=q=>q?`<div class="quote">“${esc(q)}”</div>`:'';
 function timelineHtml(r){
  const calls=Array.isArray(r.calls)?r.calls:[];
  if(calls.length<2)return'';
  const blocks=calls.map((c,i)=>{
   const ps=r.promises.filter(p=>(p.callIndex||1)===i+1);
-  const rows=ps.length?ps.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?dayName2(p.due):'no date'}</b></div><div class="quote">“${esc(p.quote)}”</div>`).join('')
-   :(c.quotes||[]).map(q=>`<div class="quote">“${esc(q)}”</div>`).join('');
+  const rows=ps.length?ps.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?dayName2(p.due):'no date'}</b></div>${quoteHtml(p.quote)}`).join('')
+   :(c.quotes||[]).map(q=>quoteHtml(q)).join('');
   return `<div class="call"><b>Call ${i+1} · ${esc(c.callDate)}</b>${rows}</div>`;
  }).join('');
  return `<div class="hr"></div><div class="timeline"><h4>TIMELINE · <span lang="ko">통화 기록</span></h4>${blocks}</div>`;
 }
 function renderReceipt(r,callDate,sharedNote=''){
- const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${q.wantedBy?dayName2(q.wantedBy):'none'}</b></div><div class="quote">“${esc(q.quote||'')}”</div>`).join('')||'<div class="kv"><span>You asked</span><b>none</b></div>';
- const prom=r.promises.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>They promised · ${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?(p.dueFrom?dayName2(p.dueFrom)+' to ':'')+dayName2(p.due):'no date'}${p.conditional?' *':''}</b></div><div class="quote">“${esc(p.quote)}”</div>`).join('')||'<div class="kv"><span>They promised</span><b>nothing dated</b></div>';
+ const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${q.wantedBy?dayName2(q.wantedBy):'none'}</b></div>${quoteHtml(q.quote)}`).join('')||'<div class="kv"><span>You asked</span><b>none</b></div>';
+ const prom=r.promises.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>They promised · ${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?(p.dueFrom?dayName2(p.dueFrom)+' to ':'')+dayName2(p.due):'no date'}${p.conditional?' *':''}</b></div>${quoteHtml(p.quote)}`).join('')||'<div class="kv"><span>They promised</span><b>nothing dated</b></div>';
  const flags=r.flags.length?r.flags.map(f=>`<div class="flag"> <span><b>${esc(f)}</b>. ${esc(englishSummary({requests:[],promises:[],flags:[f],caseNumber:null})[0].replace(' ',''))}</span></div>`).join('')
   :'<div class="flag ok">✓ <span><b>No mismatch.</b> The promise matches what you asked for, with a date and a case number.</span></div>';
  $('result').innerHTML=(sharedNote?`<p class="sub">${esc(sharedNote)}</p>`:'')+`<div class="receipt"><h3>CALL RECEIPT</h3><div class="c">${r.company?esc(r.company)+' · ':''}Call date ${esc(callDate)} · ${esc(r.status||'open')} · Case ${esc(r.caseNumber??'none given')}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}${timelineHtml(r)}<div class="hr"></div><div class="c">* conditional promise · keep this receipt until the money lands</div></div>${flags}`;
