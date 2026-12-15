@@ -118,7 +118,7 @@ always-free up to 25/25, with 30-day TTL). The account runs on AWS's free
 plan with $180 in credits, and no paid APIs are used. Honest caveat: the
 account's Lambda concurrency limit of 10 limits how many invocations run
 at once — it is **not** a cap on total request volume, and the CloudWatch
-invocation alarm (see [`backend/`](backend/)) emails via SNS at 5,000 invocations/hour. Cost therefore rests on the
+invocation alarm (see [`backend/`](backend/)) emails via SNS at 1,000 invocations/hour. Cost therefore rests on the
 always-free allowances, the free-plan credits, and monitoring, not on a
 hard volume cap.
 
