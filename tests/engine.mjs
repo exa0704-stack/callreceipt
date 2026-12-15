@@ -21,12 +21,12 @@ const cut = scriptMatch[1].indexOf(marker);
 if (cut === -1) throw new Error(`index.html: "${marker}" marker not found — engine/UI boundary moved?`);
 
 const engineSource = scriptMatch[1].slice(0, cut);
-for (const name of ['extract', 'parseDeadline', 'addBusinessDays', 'normalizeCaseNumber', 'englishSummary', 'followUpScript', 'googleCalendarUrl', 'addFollowUpCall', 'normalizeReceipt', 'extractCaseNumber', 'maskSensitive', 'parseSms', 'makeTapReceipt', 'applySmsToReceipt', 'resolveReceipt', 'receiptState', 'dDayLabel', 'sortReceipts', 'calendarOrder']) {
+for (const name of ['extract', 'parseDeadline', 'addBusinessDays', 'normalizeCaseNumber', 'englishSummary', 'followUpScript', 'googleCalendarUrl', 'addFollowUpCall', 'normalizeReceipt', 'extractCaseNumber', 'maskSensitive', 'parseSms', 'makeTapReceipt', 'applySmsToReceipt', 'resolveReceipt', 'receiptState', 'dDayLabel', 'sortReceipts', 'calendarOrder', 'parseAiGate', 'mergeAiSuggestions', 'numberedSentences', 'aiWeakReceipt', 'withTimeout']) {
   if (!engineSource.includes(`function ${name}`)) {
     throw new Error(`index.html: engine function ${name} not found before SCENARIOS marker`);
   }
 }
 
 // The engine part is DOM-free, so it can be evaluated in plain Node.
-export const { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, googleCalendarUrl, addFollowUpCall, normalizeReceipt, extractCaseNumber, maskSensitive, parseSms, makeTapReceipt, applySmsToReceipt, resolveReceipt, receiptState, dDayLabel, sortReceipts, calendarOrder } =
-  new Function(`${engineSource}\nreturn { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, googleCalendarUrl, addFollowUpCall, normalizeReceipt, extractCaseNumber, maskSensitive, parseSms, makeTapReceipt, applySmsToReceipt, resolveReceipt, receiptState, dDayLabel, sortReceipts, calendarOrder };`)();
+export const { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, googleCalendarUrl, addFollowUpCall, normalizeReceipt, extractCaseNumber, maskSensitive, parseSms, makeTapReceipt, applySmsToReceipt, resolveReceipt, receiptState, dDayLabel, sortReceipts, calendarOrder, parseAiGate, mergeAiSuggestions, numberedSentences, aiWeakReceipt, withTimeout } =
+  new Function(`${engineSource}\nreturn { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, googleCalendarUrl, addFollowUpCall, normalizeReceipt, extractCaseNumber, maskSensitive, parseSms, makeTapReceipt, applySmsToReceipt, resolveReceipt, receiptState, dDayLabel, sortReceipts, calendarOrder, parseAiGate, mergeAiSuggestions, numberedSentences, aiWeakReceipt, withTimeout };`)();
