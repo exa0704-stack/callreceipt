@@ -31,3 +31,124 @@ test('buttons min 44 css',()=>assert.match(indexHtml,/button\{[^}]*min-height:44
 test('english sms through shell',()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="sms"]').click();doc.getElementById('v4-sms').value=EN[0][0];doc.getElementById('v4-sms-go').click();
  assert.match(doc.getElementById('v4-result').textContent,/CS-20418/);d.window.close();});
 test('demo synthetic label',()=>{const d=dom();assert.match(d.window.document.querySelector('[data-screen="demo"]').textContent,/synthetic/i);d.window.close();});
+
+// Fresh-visitor regressions (P0): nothing is prefilled, auto-run or saved
+// before the visitor does anything, and the text path starts clean.
+test('fresh visitor: no saved receipt, no prefill, no receipt yet',()=>{
+ const d=dom();const doc=d.window.document;
+ assert.equal(doc.getElementById('v4-count').textContent,'0');
+ assert.equal(d.window.localStorage.getItem('cr-receipts'),null);
+ assert.equal(doc.getElementById('quick-promise').value,'');
+ assert.equal(doc.getElementById('v4-sms').value,'');
+ assert.doesNotMatch(doc.getElementById('result').textContent,/CALL RECEIPT|다음 주 화요일/);
+ assert.equal(doc.getElementById('v4-result').textContent.trim(),'');
+ d.window.close();});
+test('fresh visitor English text: only the pasted promise, quote is one line',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.getElementById('v4-sms-new').click();doc.getElementById('v4-sms').value=EN[0][0];
+ doc.getElementById('v4-sms-go').click();
+ const out=doc.getElementById('v4-result').textContent;
+ assert.match(out,/CS-20418/);assert.match(out,/Expected completion: Dec 18/);
+ assert.doesNotMatch(out,/다음 주 화요일|promise changed|NO_CASE_NUMBER|conditional promise/);
+ const saved=JSON.parse(d.window.localStorage.getItem('cr-receipts'));
+ assert.equal(saved.length,1);assert.equal(saved[0].receipt.promises.length,1);
+ assert.equal(saved[0].receipt.promises[0].quote,'Expected completion: Dec 18.');
+ d.window.close();});
+test('fresh visitor vague English text: no-date warning stays',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.getElementById('v4-sms-new').click();
+ doc.getElementById('v4-sms').value='Your refund request has been received. We will process it as soon as possible. Case #CS-20418';
+ doc.getElementById('v4-sms-go').click();
+ const out=doc.getElementById('v4-result').textContent;
+ assert.match(out,/No date was promised/);assert.doesNotMatch(out,/다음 주 화요일/);
+ const saved=JSON.parse(d.window.localStorage.getItem('cr-receipts'));
+ assert.equal(saved[0].receipt.promises[0].quote,'We will process it as soon as possible.');
+ d.window.close();});
+test('fresh visitor Korean text with link: warning on receipt, masked quote only',()=>{
+ const d=dom('https://x.example/?lang=ko');const doc=d.window.document;
+ doc.getElementById('v4-sms-new').click();
+ doc.getElementById('v4-sms').value='[민트페이] 홍길동 고객님, 환불 계좌 확인이 필요합니다. 아래 링크에서 입력해 주세요 https://bit.ly/xxxx 접수번호 20261215-00999';
+ doc.getElementById('v4-sms-go').click();
+ assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'),true);
+ const warn=doc.querySelector('#v4-result .receipt-link-warn');
+ assert.ok(warn);assert.match(warn.textContent,/링크가 있어요/);
+ const saved=JSON.parse(d.window.localStorage.getItem('cr-receipts'));
+ const quote=saved[0].receipt.promises[0].quote;
+ assert.doesNotMatch(quote,/홍길동|bit\.ly|20261215-00999/);
+ assert.doesNotMatch(doc.getElementById('v4-result').textContent,/bit\.ly/);
+ d.window.close();});
+test('Korean receipt card is Korean, plain flags, no conditional note when plain',()=>{
+ const d=dom('https://x.example/?lang=ko');const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
+ const out=doc.getElementById('v4-result').textContent;
+ assert.match(out,/통화 영수증/);assert.match(out,/내가 원한 것/);
+ assert.match(out,/원했던 날짜 없음/);assert.match(out,/약속받은 것 · 환불/);
+ assert.match(out,/접수번호 없음/);assert.match(out,/접수번호가 없어요/);
+ assert.doesNotMatch(out,/CALL RECEIPT|You asked|They promised|NO_CASE_NUMBER|conditional promise|조건이 붙은 약속/);
+ d.window.close();});
+test('conditional demo receipt shows the conditional note',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="demo"]').click();
+ doc.getElementById('v4-scenario').value='refund_C';
+ doc.getElementById('v4-demo-go').click();
+ assert.match(doc.getElementById('v4-result').textContent,/depends on a condition/);
+ d.window.close();});
+test('home text path after a tap receipt starts a clean receipt',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
+ doc.querySelector('[data-screen="receipt"] [data-go="home"]').click();
+ doc.getElementById('v4-sms-new').click();doc.getElementById('v4-sms').value=EN[0][0];
+ doc.getElementById('v4-sms-go').click();
+ const out=doc.getElementById('v4-result').textContent;
+ assert.doesNotMatch(out,/promise changed/);
+ const saved=JSON.parse(d.window.localStorage.getItem('cr-receipts'));
+ const sms=saved[saved.length-1].receipt;
+ assert.equal(sms.promises.length,1);assert.equal(sms.caseNumber,'CS-20418');
+ d.window.close();});
+test('footer new video and language, home calendar wording',()=>{
+ const d=dom('https://x.example/?lang=ko');const doc=d.window.document;
+ const video=[...doc.querySelectorAll('footer a')].find(a=>a.href.includes('youtu.be'));
+ assert.equal(video.href,'https://youtu.be/-jNbugLmcTg');
+ assert.equal(video.textContent,'데모 영상');
+ assert.match(doc.querySelector('footer').textContent,/기기 안에서 읽어요/);
+ assert.match(doc.querySelector('[data-screen="home"]').textContent,/캘린더 알림을 추가/);
+ assert.doesNotMatch(indexHtml,/aMek_Z4GWnI|We will remind you/);
+ d.window.close();});
+test('evidence text still compares against the tap receipt',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
+ doc.querySelector('[data-go="evidence"]').click();
+ doc.getElementById('v4-sms-evidence').click();
+ doc.getElementById('v4-sms').value='[민트페이] 환불 요청이 접수되었습니다. 처리예정일: 2027.01.04 접수번호: 20261215-00347';
+ doc.getElementById('v4-sms-go').click();
+ const out=doc.getElementById('v4-result').textContent;
+ assert.match(out,/The promise changed/);
+ assert.match(out,/The text says a different date than the call/);
+ assert.doesNotMatch(out,/WRITTEN_DIFFERS|PROMISE_CHANGED/);
+ d.window.close();});
+test('language toggle re-renders the receipt card and footer',()=>{
+ const d=dom('https://x.example/?lang=ko');const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
+ assert.match(doc.getElementById('v4-result').textContent,/통화 영수증/);
+ doc.querySelector('[data-lang="en"]').click();
+ const out=doc.getElementById('v4-result').textContent;
+ assert.match(out,/CALL RECEIPT/);assert.match(out,/No date asked for/);
+ assert.doesNotMatch(out,/통화 영수증|원했던 날짜 없음/);
+ assert.match(doc.querySelector('footer').textContent,/on your device/);
+ d.window.close();});
+test('Korean shared link opens on the receipt screen',async()=>{
+ const receipt={callDate:'2026-12-15',caseNumber:null,requests:[],
+  promises:[{what:'refund',due:'2026-12-22',dueFrom:null,conditional:false,status:'final',quote:'다음 주 화요일까지 환불 처리해드리겠습니다.'}],
+  flags:['NO_CASE_NUMBER']};
+ const d=new JSDOM(indexHtml,{url:'https://x.example/?lang=ko&r=oldsharelink123456',runScripts:'dangerously',
+  beforeParse(window){window.fetch=()=>Promise.resolve({ok:true,json:async()=>({receipt,expiresAt:1799882070})});}});
+ await new Promise(r=>setTimeout(r,500));
+ const doc=d.window.document;
+ assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'),true);
+ assert.match(doc.getElementById('v4-result').textContent,/공유된 영수증입니다/);
+ assert.match(doc.getElementById('v4-result').textContent,/통화 영수증/);
+ d.window.close();});

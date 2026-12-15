@@ -31,13 +31,15 @@ function runScenarioInUi(id) {
   document.getElementById('run').click();
 
   const result = document.getElementById('result');
-  // Flags render as `.flag` boxes whose <b> holds the flag code; a clean
-  // receipt renders a single `.flag.ok` box saying "No mismatch." instead.
-  const flags = [...result.querySelectorAll('.flag:not(.ok) b')].map((b) => b.textContent.trim());
+  // Flags render as plain sentences. The code stays in a data attribute
+  // for tests and must not be visible text. A clean receipt renders a
+  // single `.flag.ok` box saying "No mismatch." instead.
+  const flags = [...result.querySelectorAll('.flag:not(.ok)')].map((b) => b.dataset.flag);
+  assert.doesNotMatch(result.textContent, /NO_DEADLINE|CONDITIONAL|PROMISE_CHANGED|DEADLINE_MISMATCH|REFUSED|NO_CASE_NUMBER/);
   if (flags.length === 0) {
     assert.match(result.textContent, /No mismatch\./, 'flagless receipt should say "No mismatch."');
   }
-  const caseMatch = result.textContent.match(/Case ([A-Z]{2}-\d{4}-\d{4}|none given)/);
+  const caseMatch = result.textContent.match(/Case number ([A-Z]{2}-\d{4}-\d{4}|none given)/);
   assert.ok(caseMatch, `receipt should show a case number, got: ${result.textContent.slice(0, 200)}`);
   const caseNumber = caseMatch[1] === 'none given' ? null : caseMatch[1];
   dom.window.close();
@@ -70,13 +72,13 @@ test('UI: Quick receipt is first tab, one sentence makes receipt + hangup card +
   document.getElementById('calldate').value = '2027-01-04';
   document.getElementById('run').click();
   const result = document.getElementById('result').textContent;
-  assert.match(result, /NO_CASE_NUMBER/);
-  assert.doesNotMatch(result, /NO_DEADLINE/);
+  assert.match(result, /No case number yet/);
+  assert.doesNotMatch(result, /No date was promised/);
   assert.match(document.getElementById('hangup').textContent, /접수번호와 처리 예정일/);
   assert.match(document.getElementById('google-cal').href, /calendar\.google\.com\/calendar\/render/);
   // vague example flags NO_DEADLINE and disables calendar
   document.querySelectorAll('#quick-examples button')[2].click();
-  assert.match(document.getElementById('result').textContent, /NO_DEADLINE/);
+  assert.match(document.getElementById('result').textContent, /No date was promised/);
   assert.equal(document.getElementById('google-cal').getAttribute('aria-disabled'), 'true');
   dom.window.close();
 });
@@ -97,7 +99,7 @@ test('UI G2: 재통화 추가 -> 타임라인 Call 1/2 + PROMISE_CHANGED + 스�
   assert.match(result, /TIMELINE/);
   assert.match(result, /Call 1 · 2026-12-15/);
   assert.match(result, /Call 2 · 2026-12-22/);
-  assert.match(result, /PROMISE_CHANGED/);
+  assert.match(result, /The promise changed/);
   assert.match(document.getElementById('followup').textContent, /2026-12-15 통화에서는/);
   assert.match(document.getElementById('followup').textContent, /2026-12-22 통화에서는/);
   assert.equal(document.getElementById('followup-form').hidden, true);
@@ -129,7 +131,7 @@ test('UI G2: 구 공유 링크(calls 없음) 렌더 + 재통화 추가 가능', 
   document.getElementById('followup-sentence').value = '다음 주 월요일로 연기하겠습니다.';
   document.getElementById('followup-add').click();
   assert.match(document.getElementById('result').textContent, /Call 2 · 2026-12-23/);
-  assert.match(document.getElementById('result').textContent, /PROMISE_CHANGED/);
+  assert.match(document.getElementById('result').textContent, /The promise changed/);
   dom.window.close();
 });
 
