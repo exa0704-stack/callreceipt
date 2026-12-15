@@ -64,7 +64,7 @@ html,body{overflow-x:hidden;max-width:100%}img,textarea,input,select{max-width:1
 .v4-primary{background:var(--acc);color:#fff}.v4-link{background:none;color:var(--acc);width:100%;text-align:left}
 .v4-progress{color:var(--mut);font-size:13px;margin-top:14px}
 .lang-btn{background:none;padding:8px;min-height:44px}.lang-btn[aria-pressed=true]{text-decoration:underline;font-weight:800}
-#v4-result .receipt{overflow-wrap:anywhere}.v4-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+#v4-result .receipt{overflow-wrap:anywhere}footer{max-width:480px;padding:0 16px 28px}.v4-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -180,7 +180,7 @@ html,body{overflow-x:hidden;max-width:100%}img,textarea,input,select{max-width:1
 </section>
 </main>
 <section class="card" style="max-width:1060px;margin:0 auto 18px"><h2>My receipts · <span lang="ko">내 영수증</span></h2><p class="sub">Saved only on this device. Overdue first.</p><div id="my-list"></div></section>
-<footer>CallReceipt extracts requests, promises, deadlines and case numbers with a deterministic on-device engine. no AI API. Optional share links store only the receipt in DynamoDB via a Lambda Function URL and expire after 30 days. Demo calls are synthetic. Built for the AWS Amplify Your Ideas hackathon; designed to run on AWS free tiers at $0.<br><a href="https://github.com/exa0704-stack/callreceipt">GitHub source</a> · <a href="https://callreceipt.amplify.app/">Live app</a> · <a href="https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline">Build article</a> · <a href="https://youtu.be/aMek_Z4GWnI">Demo video</a></footer></div>
+</div><footer><span data-i18n="footer_text">CallReceipt reads requests, promises, dates and case numbers on your device. It does not use an AI API. A share link, only if you make one, stores the receipt in DynamoDB through a Lambda Function URL and expires after 30 days. Demo calls are synthetic.</span><br><a href="https://github.com/exa0704-stack/callreceipt" data-i18n="footer_source">GitHub source</a> · <a href="https://callreceipt.amplify.app/" data-i18n="footer_live">Live app</a> · <a href="https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline" data-i18n="footer_article">Build article</a> · <a href="https://youtu.be/-jNbugLmcTg" data-i18n="footer_video">Demo video</a></footer>
 <script>
 // CallReceipt 추출 엔진. 브라우저/Node 공용 ES 모듈, 외부 의존성 없음.
 // 입력: segments = [{ text, start?, end? }]  (Whisper chunks 또는 정답 대본)
@@ -347,6 +347,8 @@ function extractCaseNumber(text){
 }
 function maskSensitive(text, caseNumber=null){
   let t=String(text||'');
+  t=t.replace(/https?:\/\/\S+/gi,'***').replace(/\b(?:bit\.ly|tinyurl\.com|t\.co)\/\S+/gi,'***');
+  t=t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'***');
   t=t.replace(/([가-힣]{2,4})(\s*고객님)/g,'***$2');
   t=t.replace(/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/g,'***');
   t=t.replace(/\b\d[\d-]{9,}\d\b/g,(x)=>caseNumber&&x===caseNumber?x:'***');
@@ -369,9 +371,9 @@ function parseSms(text,{receivedDate}={}){
   const company=brackets[0]||null;
   const caseNumber=extractCaseNumber(cleaned);
   const resolved=/(has been (completed|processed|sent)|refund (is )?complete|완료되었습니다|처리되었습니다|환불이\s*완료|발송이\s*완료)/.test(cleaned);
-  const support=(cleaned.match(/\b1[0-9]{3}-[0-9]{4}\b/)||[])[0]||null;
+  const support=(cleaned.match(/(?:^|[^\d-])(1[0-9]{3}-[0-9]{4})\b/)||[])[1]||null;
   // Label priority: only promise-labelled dates count; receipt/order dates ignored.
-  const lines=cleaned.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const lines=cleaned.split(/\n+/).flatMap(line=>line.split(/\s+\/\s+/).flatMap(part=>part.replace(/([.!?])\s+(?=[A-Z가-힣\[]|\d{1,2}[/월]|\d+(?:영업일|일|주))/g,'$1\n').split(/\n+/))).map(x=>x.trim()).filter(Boolean);
   let dl=null,quote=null,needsConfirm=false;
   const promiseLabel=/(expected completion|completion|expected|by|within|처리예정일|발송예정일|회신\s*예정|환불예정|완료예정|처리\s*내용|예정일|까지|이내)/;
   const ignoreLabel=/(received on|request date|order date|접수일|신청일|주문일|결제일)/;
@@ -387,8 +389,8 @@ function parseSms(text,{receivedDate}={}){
   if(!dl&&!resolved){
     for(const line of lines){ if(ignoreLabel.test(line))continue; dl=parseDeadline(line,receivedDate); if(dl){quote=line;needsConfirm=true;break;} }
   }
-  if(!quote) quote=lines.find(l=>/(complete|expected|received|완료|예정|접수|안내|확인)/i.test(l))||lines[0]||'';
-  quote=maskSensitive(quote,caseNumber);
+  if(!quote) quote=lines.find(l=>/(as soon as possible|shortly|\bsoon\b|최대한 빨리|순차적으로|확인 후)/i.test(l))||lines.find(l=>/(will|complete|expected|완료|예정|안내|처리|연락|발송)/i.test(l))||lines.find(l=>/(received|접수|확인)/i.test(l))||lines[0]||'';
+  quote=maskSensitive(quote.replace(/^\[[^\]]+\]\s*/,''),caseNumber);
   const what=smsTopic(cleaned);
   const flags=[];
   if(!resolved&&!dl)flags.push('NO_DEADLINE');
@@ -418,7 +420,7 @@ function applySmsToReceipt(receipt,sms,{receivedDate}={}){
   }
   finalizeReceipt(r);
   if(sms.resolved){r.status='resolved';for(const p of r.promises)if(p.what===sms.what)p.status='resolved';}
-  r.smsWarning=sms.linkWarning?'This message contains a link. CallReceipt never opens links. If unsure, contact the company through its official app or number.':null;
+  r.smsWarning=sms.linkWarning?true:null;
   return r;
 }
 function resolveReceipt(receipt){const r=normalizeReceipt(receipt,receipt?.callDate);r.status='resolved';for(const p of r.promises)if(p.status==='final')p.status='resolved';finalizeReceipt(r);r.status='resolved';return r;}
@@ -692,7 +694,6 @@ const QUICK_EXAMPLES=[
 ];
 for(const [ko,en] of QUICK_EXAMPLES){const b=document.createElement('button');b.type='button';b.className='ghost quick-ex';
  b.innerHTML=esc(ko)+'<small>'+esc(en)+'</small>';b.onclick=()=>{$('quick-promise').value=ko;run();};$('quick-examples').appendChild(b);}
-$('quick-promise').value=QUICK_EXAMPLES[0][0];
 function isoLocal(d){return d.toLocaleDateString('en-CA');}
 for(const b of document.querySelectorAll('#quick-wanted-row button'))b.onclick=()=>{
  for(const x of document.querySelectorAll('#quick-wanted-row button'))x.classList.remove('chip-on');b.classList.add('chip-on');
@@ -735,18 +736,24 @@ function timelineHtml(r){
  if(calls.length<2)return'';
  const blocks=calls.map((c,i)=>{
   const ps=r.promises.filter(p=>(p.callIndex||1)===i+1);
-  const rows=ps.length?ps.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?dayName2(p.due):'no date'}</b></div>${quoteHtml(p.quote)}`).join('')
+  const rows=ps.length?ps.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>${esc(t(p.what))}${p.status==='superseded'?' ('+esc(t('changed'))+')':''}</span><b>${p.due?esc(fmtDate(p.due)):esc(t('no_date'))}</b></div>${quoteHtml(p.quote)}`).join('')
    :(c.quotes||[]).map(q=>quoteHtml(q)).join('');
-  return `<div class="call"><b>Call ${i+1} · ${esc(c.callDate)}</b>${rows}</div>`;
+  return `<div class="call"><b>${esc(t('call_label'))} ${i+1} · ${esc(c.callDate)}</b>${rows}</div>`;
  }).join('');
- return `<div class="hr"></div><div class="timeline"><h4>TIMELINE · <span lang="ko">통화 기록</span></h4>${blocks}</div>`;
+ return `<div class="hr"></div><div class="timeline"><h4>${esc(t('timeline'))}</h4>${blocks}</div>`;
 }
-function renderReceipt(r,callDate,sharedNote=''){
- const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${q.wantedBy?dayName2(q.wantedBy):'none'}</b></div>${quoteHtml(q.quote)}`).join('')||'<div class="kv"><span>You asked</span><b>none</b></div>';
- const prom=r.promises.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>They promised · ${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?(p.dueFrom?dayName2(p.dueFrom)+' to ':'')+dayName2(p.due):'no date'}${p.conditional?' *':''}</b></div>${quoteHtml(p.quote)}`).join('')||'<div class="kv"><span>They promised</span><b>nothing dated</b></div>';
- const flags=r.flags.length?r.flags.map(f=>`<div class="flag"> <span><b>${esc(f)}</b>. ${esc(englishSummary({requests:[],promises:[],flags:[f],caseNumber:null})[0].replace(' ',''))}</span></div>`).join('')
-  :'<div class="flag ok">✓ <span><b>No mismatch.</b> The promise matches what you asked for, with a date and a case number.</span></div>';
- $('result').innerHTML=(sharedNote?`<p class="sub">${esc(sharedNote)}</p>`:'')+`<div class="receipt"><h3>CALL RECEIPT</h3><div class="c">${r.company?esc(r.company)+' · ':''}Call date ${esc(callDate)} · ${esc(r.status||'open')} · Case ${esc(r.caseNumber??'none given')}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}${timelineHtml(r)}<div class="hr"></div><div class="c">* conditional promise · keep this receipt until the money lands</div></div>${flags}`;
+const FLAG_KEY={NO_DEADLINE:'flag_no_deadline',CONDITIONAL:'flag_conditional',PROMISE_CHANGED:'flag_changed',DEADLINE_MISMATCH:'flag_mismatch',REFUSED:'flag_refused',NO_CASE_NUMBER:'flag_no_case'};
+function renderReceipt(r,callDate,sharedExpiresAt=null){
+ const req=r.requests.map(q=>`<div class="kv"><span>${esc(t('you_asked'))} · ${esc(t(q.what))}</span><b>${q.wantedBy?esc(fmtDate(q.wantedBy)):esc(t('wanted_none'))}</b></div>${quoteHtml(q.quote)}`).join('')
+  ||`<div class="kv"><span>${esc(t('you_asked'))}</span><b>${esc(t('wanted_none'))}</b></div>`;
+ const prom=r.promises.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>${esc(t('they_promised'))} · ${esc(t(p.what))}${p.status==='superseded'?' ('+esc(t('changed'))+')':''}</span><b>${p.due?(p.dueFrom?esc(fmtDate(p.dueFrom))+' - ':'')+esc(fmtDate(p.due)):esc(t('no_date'))}${p.conditional?' *':''}</b></div>${quoteHtml(p.quote)}${p.note==='WRITTEN_DIFFERS'?`<div class="quote">${esc(t('written_differs'))}</div>`:''}`).join('')
+  ||`<div class="kv"><span>${esc(t('they_promised'))}</span><b>${esc(t('promise_none'))}</b></div>`;
+ const flags=r.flags.length?r.flags.map(f=>`<div class="flag" data-flag="${esc(f)}"><span>${esc(t(FLAG_KEY[f]||'flag_changed'))}</span></div>`).join('')
+  :`<div class="flag ok">✓ <span>${esc(t('flag_ok'))}</span></div>`;
+ const conditional=r.flags.includes('CONDITIONAL')||r.promises.some(p=>p.conditional);
+ const sharedNote=sharedExpiresAt?`<p class="sub">${esc(t('shared_note'))} ${esc(new Date(sharedExpiresAt*1000).toLocaleDateString(LANG==='ko'?'ko-KR':'en-US'))}. ${esc(t('shared_followup'))}</p>`:'';
+ const linkWarn=r.smsWarning?`<p class="warn receipt-link-warn">${esc(t('link_warn'))}</p>`:'';
+ $('result').innerHTML=sharedNote+linkWarn+`<div class="receipt"><h3>${esc(t('receipt_title'))}</h3><div class="c">${r.company?esc(r.company)+' · ':''}${esc(t('call_date'))} ${esc(callDate)} · ${esc(t(r.status==='resolved'?'status_resolved':'status_open'))} · ${esc(t('case_label'))} ${esc(r.caseNumber??t('case_none'))}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}${timelineHtml(r)}${conditional?`<div class="hr"></div><div class="c">* ${esc(t('conditional_note'))}</div>`:''}</div>${flags}`;
  $('actions').hidden=false;
  $('followup').textContent=followUpScript(r,{callDate,today:new Date().toISOString().slice(0,10)});
  renderHangup(r);updateGoogleCal(r);
@@ -765,7 +772,7 @@ function run(){
  lastTurns=turns;lastScenarioId=scenarioId??null;renderTranscript();
  const r=tap?makeTapReceipt({what:tapWhat,due:tapDue,wantedBy,caseNumber:quickCaseGiven?$('quick-case').value.trim()||null:null,callDate,company:$('company-name').value.trim()||null}):extract(turns.map(t=>({text:t.text})),{callDate}); if(!tap&&$('company-name').value.trim())r.company=$('company-name').value.trim();
  if(wantedBy){const fin=r.promises.find(x=>x.status==='final');
-  r.requests=[{what:fin?fin.what:'promise',wantedBy,quote:'(the deadline you asked for)',callDate,callIndex:1}];
+  r.requests=[{what:fin?fin.what:'promise',wantedBy,quote:null,callDate,callIndex:1}];
   if(fin&&fin.due&&fin.due>wantedBy&&!r.flags.includes('DEADLINE_MISMATCH'))r.flags.push('DEADLINE_MISMATCH');}
  last={r,callDate}; saveReceipt(r,callDate);
  resetFollowUpForm();
@@ -834,10 +841,10 @@ const SHARE_API='https://zam6xvas7dcggztv7nhogm25ki0nokbw.lambda-url.ap-southeas
  if(rid&&SHARE_API){fetch(SHARE_API.replace(/\/$/,'')+'/share/'+encodeURIComponent(rid)).then(r=>r.json().then(d=>({ok:r.ok,d}))).then(({ok,d})=>{
    if(!ok)throw new Error(d.error||'not found');
    const receipt=normalizeReceipt(d.receipt,d.receipt.callDate);
-   last={r:receipt,callDate:d.receipt.callDate};
+   last={r:receipt,callDate:d.receipt.callDate,sharedExpiresAt:d.expiresAt};
    resetFollowUpForm();
-   renderReceipt(receipt,d.receipt.callDate,'Shared receipt (read-only original, expires '+new Date(d.expiresAt*1000).toLocaleDateString()+'). Adding a follow-up call updates your copy only.');
-  }).catch(e=>{$('result').innerHTML='<p class="empty">This share link is invalid or expired.</p>';});}
+   renderReceipt(receipt,d.receipt.callDate,d.expiresAt);
+  }).catch(e=>{$('result').innerHTML='<p class="empty">'+esc(t('share_invalid'))+'</p>';});}
 })();
 
 
@@ -879,6 +886,7 @@ function applySms(){
  if(last&&last.r){r=applySmsToReceipt(last.r,parsed,{receivedDate:received});}
  else{r=makeTapReceipt({what:parsed.what,due:parsed.due,caseNumber:parsed.caseNumber,callDate:received,company:parsed.company});
    r.promises[0].source='sms';r.promises[0].quote=parsed.quote;if(parsed.resolved)r=resolveReceipt(r);finalizeReceipt(r);}
+ r.smsWarning=parsed.linkWarning?true:null;
  last={r,callDate:last?.callDate||received};saveReceipt(r,last.callDate);renderReceipt(r,last.callDate);
  $('sms-out').textContent=parsed.resolved?'Marked resolved from the message.':(r.flags.includes('PROMISE_CHANGED')?'The text says a different date than the call. Your receipt keeps both.':'Message checked on-device; only the promise line is kept.');
 }
@@ -910,8 +918,8 @@ else{let rec=null,on=false;
   rec.start();on=true;$('rec').textContent=' Stop dictating';};}
 // WP-B and WP-C. One question per screen. Engine and share data stay as they were.
 const I18N={
-ko:{home_title:'방금 고객센터와 통화하셨나요?',home_sub:'약속받은 내용을 버튼 세 번으로 남겨 두세요. 날짜가 지나면 알려 드려요.',btn_just_called:'방금 통화했어요',btn_call:'고객센터에 전화하기',link_sms:'받은 문자로 만들기',link_demo:'예시로 먼저 보기',my_receipts:'내 영수증',q1:'무엇을 해 주기로 했나요?',q2:'언제까지라고 했나요?',q3:'접수번호를 받았나요?',refund:'환불',transfer_proof:'송금 오류 확인증',card_history:'카드 이용내역',block_reason:'차단 사유',callback:'다시 전화해 주기',other:'기타',today:'오늘',tomorrow:'내일',friday:'이번 주 금요일',bd3:'3영업일',bd7:'7영업일',pick_date:'날짜 고르기',q2_none:'날짜는 말하지 않았어요',got_case:'받았어요',no_case:'못 받았어요',make:'영수증 만들기',back:'뒤로',receipt:'영수증',remind:'알림 받기',evidence:'근거 더하기',more:'더보기',home:'처음으로',flag_no_case:'접수번호가 없어요. 다시 전화해서 받아 두면 다음 통화가 쉬워져요.',flag_no_deadline:'날짜 약속이 없어요. 정확한 날짜를 물어보세요.',flag_changed:'처음 약속과 달라졌어요.',flag_mismatch:'원했던 날보다 늦은 날짜예요.',overdue:'약속한 날이 지났어요.',done:'처리됐어요',postponed:'또 미뤄졌어요',call_again:'다시 전화하기',paste_sms:'받은 문자 붙여넣기',one_sentence:'상담원이 한 말 한 문장',check:'확인하기',share:'공유 링크 만들기',copy:'요약 복사',script:'재통화 스크립트 복사',calendar:'캘린더 파일 받기',google:'Google 캘린더에 추가',delete:'삭제',synthetic:'합성 예시입니다. 실제 통화가 아닙니다.',advanced:'대본 붙여넣기',dictate:'받아쓰기',company:'회사 이름',phone:'전화번호',before_hangup:'끊기 전에 물어보세요. 접수번호, 정확한 날짜, 상담원 이름입니다.',call_now:'전화 걸기',wanted:'원했던 날짜가 있었나요?',no_receipts:'저장된 영수증이 없어요.',english_basic:'영어 문자 분석은 기본 수준입니다. 한국어는 완전히 지원합니다.',link_warn:'이 문자에는 링크가 있어요. CallReceipt는 링크를 열지 않아요. 확실하지 않으면 회사의 공식 앱이나 번호로 확인하세요.'},
-en:{home_title:'Just off a call with customer support?',home_sub:"Save what they promised in three taps. We will remind you when the date comes.",btn_just_called:'I just finished a call',btn_call:'Call customer support',link_sms:'Use a text they sent',link_demo:'Try an example first',my_receipts:'My receipts',q1:"What did they say they'd do?",q2:'By when?',q3:'Did you get a case number?',refund:'Refund',transfer_proof:'Transfer certificate',card_history:'Card statement',block_reason:'Reason for a block',callback:'Call me back',other:'Other',today:'Today',tomorrow:'Tomorrow',friday:'This Friday',bd3:'3 business days',bd7:'7 business days',pick_date:'Pick a date',q2_none:"They didn't give a date",got_case:'I got one',no_case:"I didn't get one",make:'Make my receipt',back:'Back',receipt:'Your receipt',remind:'Remind me',evidence:'Add evidence',more:'More',home:'Home',flag_no_case:'No case number yet. Getting one now makes the next call easier.',flag_no_deadline:'No date was promised. Ask for an exact date.',flag_changed:'The promise changed from what they first said.',flag_mismatch:'That is later than the date you asked for.',overdue:'The promised date has passed.',done:'It is done',postponed:'They postponed it again',call_again:'Call again',paste_sms:'Paste a text they sent',one_sentence:'One sentence they said',check:'Check it',share:'Create a share link',copy:'Copy summary',script:'Copy the follow-up script',calendar:'Download a calendar file',google:'Add to Google Calendar',delete:'Delete',synthetic:'This is a synthetic example. It is not a real call.',advanced:'Paste a transcript',dictate:'Dictate',company:'Company name',phone:'Phone number',before_hangup:'Before you hang up, ask for a case number, an exact date, and the agent name.',call_now:'Call now',wanted:'Was there a date you wanted?',no_receipts:'No saved receipts yet.',english_basic:'English text analysis is basic. Korean is fully supported.',link_warn:"This message has a link. CallReceipt never opens links. If you are not sure, check through the company's official app or number."}};
+ko:{home_title:'방금 고객센터와 통화하셨나요?',home_sub:'약속받은 내용을 버튼 세 번으로 남겨 두세요. 그 날짜에 맞춰 캘린더 알림을 추가할 수 있어요.',btn_just_called:'방금 통화했어요',btn_call:'고객센터에 전화하기',link_sms:'받은 문자로 만들기',link_demo:'예시로 먼저 보기',my_receipts:'내 영수증',q1:'무엇을 해 주기로 했나요?',q2:'언제까지라고 했나요?',q3:'접수번호를 받았나요?',refund:'환불',transfer_proof:'송금 오류 확인증',card_history:'카드 이용내역',block_reason:'차단 사유',callback:'다시 전화해 주기',other:'기타',today:'오늘',tomorrow:'내일',friday:'이번 주 금요일',bd3:'3영업일',bd7:'7영업일',pick_date:'날짜 고르기',q2_none:'날짜는 말하지 않았어요',got_case:'받았어요',no_case:'못 받았어요',make:'영수증 만들기',back:'뒤로',receipt:'영수증',remind:'캘린더 알림 추가',evidence:'근거 더하기',more:'더보기',home:'처음으로',flag_no_case:'접수번호가 없어요. 다시 전화해서 받아 두면 다음 통화가 쉬워져요.',flag_no_deadline:'날짜 약속이 없어요. 정확한 날짜를 물어보세요.',flag_changed:'처음 약속과 달라졌어요.',flag_mismatch:'원했던 날보다 늦은 날짜예요.',overdue:'약속한 날이 지났어요.',done:'처리됐어요',postponed:'또 미뤄졌어요',call_again:'다시 전화하기',paste_sms:'받은 문자 붙여넣기',one_sentence:'상담원이 한 말 한 문장',check:'확인하기',share:'공유 링크 만들기',copy:'요약 복사',script:'재통화 스크립트 복사',calendar:'캘린더 파일 받기',google:'Google 캘린더에 추가',delete:'삭제',synthetic:'합성 예시입니다. 실제 통화가 아닙니다.',advanced:'대본 붙여넣기',dictate:'받아쓰기',company:'회사 이름',phone:'전화번호',before_hangup:'끊기 전에 물어보세요. 접수번호, 정확한 날짜, 상담원 이름입니다.',call_now:'전화 걸기',wanted:'원했던 날짜가 있었나요?',no_receipts:'저장된 영수증이 없어요.',english_basic:'영어 문자 분석은 기본 수준입니다. 한국어는 완전히 지원합니다.',link_warn:'이 문자에는 링크가 있어요. CallReceipt는 링크를 열지 않아요. 확실하지 않으면 회사의 공식 앱이나 번호로 확인하세요.',promise:'약속',receipt_title:'통화 영수증',call_date:'통화 날짜',status_open:'진행 중',status_resolved:'처리 완료',state_overdue:'기한 지남',case_label:'접수번호',case_none:'없음',you_asked:'내가 원한 것',wanted_none:'원했던 날짜 없음',they_promised:'약속받은 것',promise_none:'날짜 약속 없음',no_date:'날짜 없음',changed:'바뀐 약속',conditional_note:'조건이 붙은 약속이에요. 돈을 받을 때까지 이 영수증을 보관하세요.',flag_conditional:'조건이 붙은 약속이에요. 무엇을 내야 하는지 확인하세요.',flag_refused:'요청 일부를 거절했어요.',flag_ok:'어긋난 점이 없어요. 약속에 날짜와 접수번호가 있어요.',written_differs:'문자 내용이 통화 약속과 달라요. 둘 다 남겨 뒀어요.',timeline:'통화 기록',call_label:'통화',shared_note:'공유된 영수증입니다. 원본은 읽기 전용이고 만료일은',shared_followup:'재통화를 더하면 내 사본만 바뀝니다.',share_invalid:'이 공유 링크는 유효하지 않거나 만료됐어요.',footer_text:'CallReceipt는 원한 내용, 약속, 날짜, 접수번호를 기기 안에서 읽어요. AI API를 쓰지 않아요. 공유 링크를 만들 때만 영수증이 Lambda Function URL을 거쳐 DynamoDB에 저장되고 30일 뒤 만료돼요. 데모 통화는 합성 예시예요.',footer_source:'GitHub 소스',footer_live:'라이브 앱',footer_article:'제작 글',footer_video:'데모 영상'},
+en:{home_title:'Just off a call with customer support?',home_sub:"Save what they promised in three taps. Add a calendar reminder for that date.",btn_just_called:'I just finished a call',btn_call:'Call customer support',link_sms:'Use a text they sent',link_demo:'Try an example first',my_receipts:'My receipts',q1:"What did they say they'd do?",q2:'By when?',q3:'Did you get a case number?',refund:'Refund',transfer_proof:'Transfer certificate',card_history:'Card statement',block_reason:'Reason for a block',callback:'Call me back',other:'Other',today:'Today',tomorrow:'Tomorrow',friday:'This Friday',bd3:'3 business days',bd7:'7 business days',pick_date:'Pick a date',q2_none:"They didn't give a date",got_case:'I got one',no_case:"I didn't get one",make:'Make my receipt',back:'Back',receipt:'Your receipt',remind:'Add a calendar reminder',evidence:'Add evidence',more:'More',home:'Home',flag_no_case:'No case number yet. Getting one now makes the next call easier.',flag_no_deadline:'No date was promised. Ask for an exact date.',flag_changed:'The promise changed from what they first said.',flag_mismatch:'That is later than the date you asked for.',overdue:'The promised date has passed.',done:'It is done',postponed:'They postponed it again',call_again:'Call again',paste_sms:'Paste a text they sent',one_sentence:'One sentence they said',check:'Check it',share:'Create a share link',copy:'Copy summary',script:'Copy the follow-up script',calendar:'Download a calendar file',google:'Add to Google Calendar',delete:'Delete',synthetic:'This is a synthetic example. It is not a real call.',advanced:'Paste a transcript',dictate:'Dictate',company:'Company name',phone:'Phone number',before_hangup:'Before you hang up, ask for a case number, an exact date, and the agent name.',call_now:'Call now',wanted:'Was there a date you wanted?',no_receipts:'No saved receipts yet.',english_basic:'English text analysis is basic. Korean is fully supported.',link_warn:"This message has a link. CallReceipt never opens links. If you are not sure, check through the company's official app or number.",promise:'Promise',receipt_title:'CALL RECEIPT',call_date:'Call date',status_open:'Open',status_resolved:'Resolved',state_overdue:'Overdue',case_label:'Case number',case_none:'none given',you_asked:'You asked',wanted_none:'No date asked for',they_promised:'They promised',promise_none:'Nothing dated',no_date:'No date',changed:'changed',conditional_note:'This promise depends on a condition. Keep this receipt until the money lands.',flag_conditional:'This promise depends on a condition. Check what you need to submit.',flag_refused:'Part of your request was refused.',flag_ok:'No mismatch. The promise has a date and a case number.',written_differs:'The text says a different date than the call. Both are kept here.',timeline:'TIMELINE',call_label:'Call',shared_note:'Shared receipt. The original is read only and expires on',shared_followup:'Adding a follow-up call updates your copy only.',share_invalid:'This share link is invalid or expired.',footer_text:'CallReceipt reads requests, promises, dates and case numbers on your device. It does not use an AI API. A share link, only if you make one, stores the receipt in DynamoDB through a Lambda Function URL and expires after 30 days. Demo calls are synthetic.',footer_source:'GitHub source',footer_live:'Live app',footer_article:'Build article',footer_video:'Demo video'}};
 let LANG='en';
 function detectLang(){const q=new URLSearchParams(location.search).get('lang');if(q==='ko'||q==='en')return q;try{const v=localStorage.getItem('cr-lang');if(v==='ko'||v==='en')return v;}catch(e){}return (navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en';}
 function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.en[k]||k;}
@@ -920,7 +928,7 @@ const v4=$('v4');
 v4.innerHTML=`<div class="v4-top"><strong>CallReceipt</strong><div><button class="lang-btn" data-lang="ko">한국어</button><button class="lang-btn" data-lang="en">English</button></div></div>
 <section class="v4-screen" data-screen="home"><h2 data-i18n="home_title"></h2><p class="v4-sub" data-i18n="home_sub"></p>
 <button class="v4-btn v4-primary" data-go="q1" data-i18n="btn_just_called"></button><button class="v4-btn" data-go="call" data-i18n="btn_call"></button>
-<button class="v4-link" data-go="sms" data-i18n="link_sms"></button><button class="v4-link" data-go="demo" data-i18n="link_demo"></button>
+<button class="v4-link" id="v4-sms-new" data-go="sms" data-i18n="link_sms"></button><button class="v4-link" data-go="demo" data-i18n="link_demo"></button>
 <button class="v4-link" data-go="list"><span data-i18n="my_receipts"></span> (<span id="v4-count">0</span>)</button></section>
 <section class="v4-screen" data-screen="q1"><div class="v4-progress">1/3</div><h2 data-i18n="q1"></h2>${['refund','transfer_proof','card_history','block_reason','callback','other'].map(x=>`<button class="v4-btn" data-v4what="${x}" data-i18n="${x}"></button>`).join('')}</section>
 <section class="v4-screen" data-screen="q2"><div class="v4-progress">2/3</div><h2 data-i18n="q2"></h2>${[['today','today'],['tomorrow','tomorrow'],['friday','friday'],['3bd','bd3'],['7bd','bd7'],['nodate','q2_none']].map(x=>`<button class="v4-btn" data-v4when="${x[0]}" data-i18n="${x[1]}"></button>`).join('')}<label data-i18n="pick_date"></label><input type="date" id="v4-date"></section>
@@ -928,7 +936,7 @@ v4.innerHTML=`<div class="v4-top"><strong>CallReceipt</strong><div><button class
 <section class="v4-screen" data-screen="receipt"><h2 data-i18n="receipt"></h2><div id="v4-status" class="v4-card"></div><div id="v4-result"></div>
 <button class="v4-btn v4-primary" id="v4-remind" data-i18n="remind"></button><button class="v4-btn" data-go="evidence" data-i18n="evidence"></button>
 <button class="v4-link" data-go="more" data-i18n="more"></button><button class="v4-link" data-go="home" data-i18n="home"></button></section>
-<section class="v4-screen" data-screen="evidence"><h2 data-i18n="evidence"></h2><button class="v4-btn" data-go="sms" data-i18n="paste_sms"></button><label data-i18n="one_sentence"></label><textarea id="v4-sentence"></textarea><button class="v4-btn v4-primary" id="v4-sentence-go" data-i18n="check"></button><button class="v4-link" data-go="receipt" data-i18n="back"></button></section>
+<section class="v4-screen" data-screen="evidence"><h2 data-i18n="evidence"></h2><button class="v4-btn" id="v4-sms-evidence" data-go="sms" data-i18n="paste_sms"></button><label data-i18n="one_sentence"></label><textarea id="v4-sentence"></textarea><button class="v4-btn v4-primary" id="v4-sentence-go" data-i18n="check"></button><button class="v4-link" data-go="receipt" data-i18n="back"></button></section>
 <section class="v4-screen" data-screen="sms"><h2 data-i18n="paste_sms"></h2><p class="v4-sub" data-i18n="english_basic"></p><textarea id="v4-sms"></textarea><p class="warn" id="v4-sms-warn" hidden></p><button class="v4-btn v4-primary" id="v4-sms-go" data-i18n="check"></button><button class="v4-link" data-go="home" data-i18n="back"></button></section>
 <section class="v4-screen" data-screen="demo"><h2 data-i18n="link_demo"></h2><p class="v4-sub" data-i18n="synthetic"></p><select id="v4-scenario"></select><label><input type="checkbox" id="v4-show-en"> English translation</label><button class="v4-btn v4-primary" id="v4-demo-go" data-i18n="make"></button><button class="v4-link" data-go="advanced" data-i18n="advanced"></button><button class="v4-link" data-go="home" data-i18n="back"></button></section>
 <section class="v4-screen" data-screen="advanced"><h2 data-i18n="advanced"></h2><textarea id="v4-transcript"></textarea><button class="v4-btn v4-primary" id="v4-advanced-go" data-i18n="make"></button><button class="v4-btn" id="v4-dictate" data-i18n="dictate"></button><button class="v4-link" data-go="home" data-i18n="back"></button></section>
@@ -942,7 +950,8 @@ v4.innerHTML=`<div class="v4-top"><strong>CallReceipt</strong><div><button class
 function applyLang(l){LANG=l;document.documentElement.lang=l;try{localStorage.setItem('cr-lang',l);}catch(e){}
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
  document.querySelectorAll('.lang-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===l)));
- if(last)renderV4Receipt();}
+ if(last){renderReceipt(last.r,last.callDate,last.sharedExpiresAt||null);renderV4Receipt();}
+ if(document.querySelector('[data-screen="list"]').classList.contains('on'))renderV4List();}
 document.querySelectorAll('.lang-btn').forEach(b=>b.onclick=()=>applyLang(b.dataset.lang));
 function showScreen(name,push=true){const screens=[...document.querySelectorAll('.v4-screen')];if(!screens.some(s=>s.dataset.screen===name))name='home';
  screens.forEach(s=>s.classList.toggle('on',s.dataset.screen===name));
@@ -950,6 +959,9 @@ function showScreen(name,push=true){const screens=[...document.querySelectorAll(
  if(push&&location.hash!=='#'+name)history.pushState(null,'','#'+name);}
 window.addEventListener('hashchange',()=>showScreen(location.hash.replace('#','')||'home',false));window.addEventListener('popstate',()=>showScreen(location.hash.replace('#','')||'home',false));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showScreen(b.dataset.go));
+let smsCompare=false;
+$('v4-sms-new').addEventListener('click',()=>{smsCompare=false;$('v4-sms').value='';$('v4-sms-warn').hidden=true;});
+$('v4-sms-evidence').addEventListener('click',()=>{smsCompare=true;$('v4-sms').value='';$('v4-sms-warn').hidden=true;});
 document.querySelectorAll('[data-v4what]').forEach(b=>b.onclick=()=>{tapWhat=b.dataset.v4what;showScreen('q2');});
 document.querySelectorAll('[data-v4when]').forEach(b=>b.onclick=()=>{tapDueSet=true;tapDue=dueForChoice(b.dataset.v4when,new Date().toLocaleDateString('en-CA'));showScreen('q3');});
 $('v4-date').onchange=e=>{if(e.target.value){tapDueSet=true;tapDue=e.target.value;showScreen('q3');}};
@@ -960,11 +972,12 @@ $('v4-make').onclick=()=>finishTap($('v4-case').value.trim()||null);
 function renderV4Receipt(){if(!last)return;const r=last.r;const p=[...r.promises].reverse().find(x=>x.status==='final')||r.promises[0];
  const msgs=[];if(r.flags.includes('NO_CASE_NUMBER'))msgs.push(t('flag_no_case'));if(r.flags.includes('NO_DEADLINE'))msgs.push(t('flag_no_deadline'));
  if(r.flags.includes('PROMISE_CHANGED'))msgs.push(t('flag_changed'));if(r.flags.includes('DEADLINE_MISMATCH'))msgs.push(t('flag_mismatch'));
+ if(r.flags.includes('CONDITIONAL'))msgs.push(t('flag_conditional'));if(r.flags.includes('REFUSED'))msgs.push(t('flag_refused'));
  const overdue=p&&p.due&&p.due<new Date().toLocaleDateString('en-CA')&&r.status!=='resolved';
- $('v4-status').innerHTML=`<strong>${esc(t(p?p.what:'other'))}</strong> ${p&&p.due?esc(fmtDate(p.due)):''}<br>${esc(r.caseNumber||'')}${overdue?'<br>'+esc(t('overdue')):''}${msgs.slice(0,2).map(m=>'<br>'+esc(m)).join('')}`;
+ $('v4-status').innerHTML=`<strong>${esc(t(p?p.what:'other'))}</strong> ${p&&p.due?esc(fmtDate(p.due)):''}<br>${r.caseNumber?esc(t('case_label'))+' '+esc(r.caseNumber):''}${overdue?'<br>'+esc(t('overdue')):''}${msgs.slice(0,2).map(m=>'<br>'+esc(m)).join('')}`;
  $('v4-result').innerHTML=$('result').innerHTML;}
 $('v4-remind').onclick=()=>{const order=calendarOrder(navigator.userAgent);if(order[0]==='google')$('google-cal').click();else $('dl-ics').click();};
-$('v4-sms-go').onclick=()=>{setMode('sms');$('sms-text').value=$('v4-sms').value;$('calldate').value=new Date().toLocaleDateString('en-CA');applySms();
+$('v4-sms-go').onclick=()=>{setMode('sms');if(!smsCompare)last=null;$('sms-text').value=$('v4-sms').value;$('calldate').value=new Date().toLocaleDateString('en-CA');applySms();smsCompare=false;
  const parsed=parseSms($('v4-sms').value,{receivedDate:$('calldate').value});$('v4-sms-warn').hidden=!parsed.linkWarning;$('v4-sms-warn').textContent=t('link_warn');
  renderV4Receipt();showScreen('receipt');};
 $('v4-sentence-go').onclick=()=>{mode='quick';tapDueSet=false;$('quick-promise').value=$('v4-sentence').value;$('calldate').value=new Date().toLocaleDateString('en-CA');run();renderV4Receipt();showScreen('receipt');};
@@ -976,7 +989,7 @@ $('v4-call-go').onclick=()=>{$('company-name').value=$('v4-company').value;$('co
  if(!/Android|iPhone|iPad/i.test(navigator.userAgent))showScreen('q1');};
 function renderV4List(){const today=new Date().toLocaleDateString('en-CA');const raw=loadReceipts();
  const items=raw.map(x=>({...x,receipt:normalizeReceipt(x.receipt,x.callDate)})).sort((a,b)=>sortReceipts([a.receipt,b.receipt],today)[0]===a.receipt?-1:1);
- $('v4-list').innerHTML=items.length?items.slice(0,6).map((x,i)=>`<div class="v4-card"><strong>${esc(x.receipt.company||t('company'))}</strong> ${esc(dDayLabel(x.receipt,today))} ${esc(receiptState(x.receipt,today))}<button class="v4-link" data-v4del="${esc(x.key)}">${esc(t('delete'))}</button></div>`).join(''):'<p>'+esc(t('no_receipts'))+'</p>';
+ $('v4-list').innerHTML=items.length?items.slice(0,6).map((x,i)=>{const st=receiptState(x.receipt,today);const dd=dDayLabel(x.receipt,today);const fin=[...x.receipt.promises].reverse().find(p=>p.status==='final');return `<div class="v4-card"><strong>${esc(x.receipt.company||t('company'))}</strong> ${esc(t(fin?fin.what:'other'))} ${esc(dd==='no date'?t('no_date'):dd)} ${esc(t(st==='Resolved'?'status_resolved':st==='Overdue'?'state_overdue':'status_open'))}<button class="v4-link" data-v4del="${esc(x.key)}">${esc(t('delete'))}</button></div>`;}).join(''):'<p>'+esc(t('no_receipts'))+'</p>';
  document.querySelectorAll('[data-v4del]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('cr-receipts',JSON.stringify(loadReceipts().filter(x=>x.key!==b.dataset.v4del)));}catch(e){}renderMyList();renderV4List();});}
 $('v4-share').onclick=()=>{$('share-link').click();setTimeout(()=>$('v4-more-out').innerHTML=$('share-out').innerHTML,300);};
 $('v4-copy').onclick=e=>copyText(englishSummary(last.r).join('\n'),e.target);
@@ -985,9 +998,8 @@ $('v4-ics').onclick=()=>$('dl-ics').click();$('v4-google').onclick=()=>$('google
 $('v4-done').onclick=()=>{$('resolved-btn').click();renderV4Receipt();showScreen('receipt');};
 $('v4-postponed').onclick=()=>showScreen('q2');
 applyLang(detectLang());
-if(new URLSearchParams(location.search).get('r')){const iv=setInterval(()=>{if(last&&$('result').textContent.includes('Shared receipt')){renderV4Receipt();showScreen('receipt',false);clearInterval(iv);}},200);setTimeout(()=>clearInterval(iv),5000);}
+if(new URLSearchParams(location.search).get('r')){const iv=setInterval(()=>{if(last&&last.sharedExpiresAt){renderV4Receipt();showScreen('receipt',false);clearInterval(iv);}},200);setTimeout(()=>clearInterval(iv),5000);}
 
-run();
 showScreen(location.hash.replace("#","")||"home",false);
 </script>
 </body>

@@ -69,7 +69,7 @@ case numbers, and promise wording in pasted messages.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~108 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~113 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -86,7 +86,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **127/127**, including v3 and v4 screen, language, English message, and style tests (see Tests below).
+passes **138/138**, including v3 and v4 screen, language, English message, and style tests (see Tests below).
 
 ## Run it
 
@@ -106,7 +106,7 @@ npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **127/127** in total.
+test suite passes **138/138** in total.
 
 ## Deploy with Amplify
 
