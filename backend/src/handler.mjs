@@ -13,11 +13,19 @@ function sanitize(r){
   if(!r||typeof r!=="object") return null;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(r.callDate||"")) return null;
   const arr=(a,f)=>Array.isArray(a)?a.slice(0,20).map(f).filter(Boolean):null;
-  const requests=arr(r.requests,q=>q&&{what:str(q.what,80),wantedBy:str(q.wantedBy,10),quote:str(q.quote,500)});
-  const promises=arr(r.promises,p=>p&&{what:str(p.what,80),due:str(p.due,10),dueFrom:str(p.dueFrom,10),conditional:!!p.conditional,status:str(p.status,20),quote:str(p.quote,500)});
+  const date=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v:null;
+  const idx=v=>Number.isInteger(v)&&v>=1&&v<=20?v:null;
+  const requests=arr(r.requests,q=>q&&{what:str(q.what,80),wantedBy:str(q.wantedBy,10),quote:str(q.quote,500),callDate:date(q.callDate),callIndex:idx(q.callIndex)});
+  const promises=arr(r.promises,p=>p&&{what:str(p.what,80),due:str(p.due,10),dueFrom:str(p.dueFrom,10),conditional:!!p.conditional,status:str(p.status,20),quote:str(p.quote,500),callDate:date(p.callDate),callIndex:idx(p.callIndex)});
   const flags=arr(r.flags,f=>str(f,40));
+  // G2 timeline. Optional: receipts shared before follow-up calls existed
+  // have no `calls` and must keep working, so absence is not an error.
+  const calls=Array.isArray(r.calls)?r.calls.slice(0,20).map(c=>c&&date(c.callDate)&&{
+    callDate:c.callDate,
+    quotes:Array.isArray(c.quotes)?c.quotes.slice(0,5).map(q=>str(q,500)).filter(Boolean):[],
+  }).filter(Boolean):[];
   if(!requests||!promises||!flags) return null;
-  const out={callDate:r.callDate,caseNumber:str(r.caseNumber,40),requests,promises,flags};
+  const out={callDate:r.callDate,caseNumber:str(r.caseNumber,40),requests,promises,flags,...(calls.length?{calls}:{})};
   return JSON.stringify(out).length<=MAX_BODY?out:null;
 }
 export const handler=async(event)=>{
