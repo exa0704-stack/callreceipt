@@ -10,7 +10,7 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 - **Live demo:** https://callreceipt.amplify.app/
 - **Article:** https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline
-- **Demo video:** https://youtu.be/8BDEdnD0P0M
+- **Demo video:** https://youtu.be/aMek_Z4GWnI
 
 ## What it does
 
@@ -62,7 +62,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **23/23** (see Tests below).
+passes **25/25** — **46/46** with a dropdown-label test (see Tests below).
 
 ## Run it
 
@@ -81,8 +81,8 @@ npm test
 ```
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
-and case numbers **20/20** through the actual UI (jsdom), and the engine
-test suite passes **23/23**.
+and case numbers **20/20** through the actual UI (jsdom, plus a dropdown-label test = 21/21 UI), and the engine
+test suite passes **25/25** — **46/46** in total.
 
 ## Deploy with Amplify
 
@@ -98,11 +98,10 @@ deployed separately from [`backend/`](backend/).
 extraction on-device; the share backend uses only always-free allowances
 (Lambda: 1M requests/month always-free; DynamoDB provisioned 5/5,
 always-free up to 25/25, with 30-day TTL). The account runs on AWS's free
-plan with $140 in credits, and no paid APIs are used. Honest caveat: the
+plan with $180 in credits, and no paid APIs are used. Honest caveat: the
 account's Lambda concurrency limit of 10 limits how many invocations run
 at once — it is **not** a cap on total request volume, and the CloudWatch
-invocation alarm (see [`backend/`](backend/)) currently has no actions
-attached, so it notifies nobody yet. Cost therefore rests on the
+invocation alarm (see [`backend/`](backend/)) emails via SNS at 5,000 invocations/day. Cost therefore rests on the
 always-free allowances, the free-plan credits, and monitoring, not on a
 hard volume cap.
 

@@ -50,3 +50,11 @@ for (const sc of scenarios) {
     assert.equal(caseNumber, sc.gold.case_number);
   });
 }
+
+test('UI: demo dropdown labels have no undefined', () => {
+  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
+  const labels = [...dom.window.document.getElementById('scenario').options].map(o => o.textContent);
+  assert.equal(labels.length, 20);
+  for (const label of labels) assert.doesNotMatch(label, /undefined/);
+  dom.window.close();
+});
