@@ -10,16 +10,15 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 - **Live demo:** https://callreceipt.amplify.app/
 - **Article:** https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline
-- **Demo video:** https://youtu.be/aMek_Z4GWnI
+- **Demo video:** https://youtu.be/-jNbugLmcTg
 
 ## What it does
 
-- **3-tap receipt.** One question per screen. Tap what they will do, by when, and whether you got a case number. tap what they will do, by when, and whether you got a case number; optionally type the one sentence the agent
-  promised (three tappable examples with English glosses), optionally the
-  deadline you wanted (tomorrow / this Friday / a date) and whether you got
-  a case number. No transcript needed.
-- **Paste a text/KakaoTalk message**. customer-service SMS/alimtalk is parsed on-device, compared with the call promise, masked before storage/sharing, and links in the message are never opened.
-- **My receipts**. saved only on this device with D-day/Open/Overdue/Resolved and delete.
+- **Four-tap receipt.** One question per screen. Tap what they will do, by
+  when, and whether you got a case number. No transcript and no typing
+  needed. You can also type the one sentence the agent promised.
+- **Paste a text/KakaoTalk message**. Customer-service SMS/alimtalk is parsed on-device, compared with the call promise, masked before storage/sharing, and links in the message are never opened.
+- **My receipts**. Saved only on this device with D-day/Open/Overdue/Resolved and delete.
 - **Demo calls**. 20 built-in synthetic Korean call-center scenarios
   (refund, transfer error, card statement, payment block × 5 patterns:
   clean promise, vague/no-date, conditional, refused, promise changed).
@@ -36,18 +35,18 @@ Built for the **AWS Amplify Your Ideas** hackathon
   `NO_DEADLINE`, `CONDITIONAL`, `PROMISE_CHANGED`, `DEADLINE_MISMATCH`,
   `REFUSED`, `NO_CASE_NUMBER`. An English translation toggle renders the
   receipt summary in English.
-- **Add a follow-up call**. when they miss the date and you call again,
+- **Add a follow-up call**. When they miss the date and you call again,
   press **다시 통화했어요**, add the date and the one sentence they promised
   this time, and the receipt becomes a timeline (Call 1, Call 2, ...). A date
   that moves between calls is flagged `PROMISE_CHANGED`, and the follow-up
   script quotes each call by date. Older shared receipts (created before
   follow-up calls existed) still open, and can gain a follow-up call too.
-- **Shareable receipt link**. press **Share receipt** and only the receipt
+- **Shareable receipt link**. Press **Share receipt** and only the receipt
   itself (requested/promised dates, flags, case number, quoted lines) is
   stored behind an unguessable link you can send to the company or anyone
   helping you. Links expire after 30 days. No account is needed to create
   or open one, and nothing is shared until you press the button.
-- **Follow-up script**. a ready-to-read Korean script for the call you make
+- **Follow-up script**. A ready-to-read Korean script for the call you make
   when they miss the date, quoting their own words back.
 - **Calendar reminder**. `.ics` download (sends nothing anywhere) or an
   **Add to Google Calendar** link (the promise sentence goes to Google if
@@ -87,7 +86,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **125/125**, including v3 and v4 screen, language, English message, and style tests (see Tests below).
+passes **127/127**, including v3 and v4 screen, language, English message, and style tests (see Tests below).
 
 ## Run it
 
@@ -106,8 +105,8 @@ npm test
 ```
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
-and case numbers **20/20** through the actual UI (jsdom, plus dropdown-label, quick-receipt and follow-up-call tests = 24/24 UI), and the engine
-test suite passes **125/125** in total.
+and case numbers **20/20** through the actual UI (jsdom), and the full
+test suite passes **127/127** in total.
 
 ## Deploy with Amplify
 
@@ -125,7 +124,7 @@ extraction on-device; the share backend uses only always-free allowances
 always-free up to 25/25, with 30-day TTL). The account runs on AWS's free
 plan with $180 in credits, and no paid APIs are used. Honest caveat: the
 account's Lambda concurrency limit of 10 limits how many invocations run
-at once. it is **not** a cap on total request volume, and the CloudWatch
+at once. It is **not** a cap on total request volume, and the CloudWatch
 invocation alarm (see [`backend/`](backend/)) emails via SNS at 1,000 invocations/hour. Cost therefore rests on the
 always-free allowances, the free-plan credits, and monitoring, not on a
 hard volume cap.
@@ -139,9 +138,9 @@ installed AWS CLI and Kiro CLI, then ran
 `aws agent-toolkit add-skill --skill-name aws-amplify --agent kiro`, which
 reported "Installed aws-amplify (v3) to Kiro", and confirmed it with
 `aws agent-toolkit list-installed-skills`. I then used Kiro with the skill
-loaded to review this repository's Amplify deployment setup. verifying
+loaded to review this repository's Amplify deployment setup, verifying
 the static frontend design and checking the no-build settings for Amplify
-hosting. and to write the "Deploy with Amplify" section above. The full
+hosting, and to write the "Deploy with Amplify" section above. The full
 log, commands, and outputs are in
 [`docs/agent-toolkit-log.md`](docs/agent-toolkit-log.md) (commit `e3cec3b`).
 Note: that log predates the share-link backend described above, which was
@@ -149,4 +148,4 @@ added afterwards.
 
 ## License
 
-MIT. see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
