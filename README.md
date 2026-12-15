@@ -34,6 +34,12 @@ Built for the **AWS Amplify Your Ideas** hackathon
   `NO_DEADLINE`, `CONDITIONAL`, `PROMISE_CHANGED`, `DEADLINE_MISMATCH`,
   `REFUSED`, `NO_CASE_NUMBER`. An English translation toggle renders the
   receipt summary in English.
+- **Add a follow-up call** — when they miss the date and you call again,
+  press **다시 통화했어요**, add the date and the one sentence they promised
+  this time, and the receipt becomes a timeline (Call 1, Call 2, …). A date
+  that moves between calls is flagged `PROMISE_CHANGED`, and the follow-up
+  script quotes each call by date. Older shared receipts (created before
+  follow-up calls existed) still open, and can gain a follow-up call too.
 - **Shareable receipt link** — press **Share receipt** and only the receipt
   itself (requested/promised dates, flags, case number, quoted lines) is
   stored behind an unguessable link you can send to the company or anyone
@@ -54,7 +60,7 @@ Built for the **AWS Amplify Your Ideas** hackathon
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~59 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~68 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -71,7 +77,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **27/27** — **49/49** with a dropdown-label test (see Tests below).
+passes **29/29** — **53/53** with dropdown-label, quick-receipt and follow-up-call tests (see Tests below).
 
 ## Run it
 
@@ -90,8 +96,8 @@ npm test
 ```
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
-and case numbers **20/20** through the actual UI (jsdom, plus a dropdown-label test = 22/22 UI), and the engine
-test suite passes **27/27** — **49/49** in total.
+and case numbers **20/20** through the actual UI (jsdom, plus dropdown-label, quick-receipt and follow-up-call tests = 24/24 UI), and the engine
+test suite passes **29/29** — **53/53** in total.
 
 ## Deploy with Amplify
 
@@ -106,7 +112,7 @@ deployed separately from [`backend/`](backend/).
 **Running cost: $0 billed so far.** Static hosting on Amplify's free tier;
 extraction on-device; the share backend uses only always-free allowances
 (Lambda: 1M requests/month always-free; DynamoDB provisioned 5/5,
-always-free up to 27/27, with 30-day TTL). The account runs on AWS's free
+always-free up to 25/25, with 30-day TTL). The account runs on AWS's free
 plan with $180 in credits, and no paid APIs are used. Honest caveat: the
 account's Lambda concurrency limit of 10 limits how many invocations run
 at once — it is **not** a cap on total request volume, and the CloudWatch

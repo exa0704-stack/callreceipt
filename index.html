@@ -45,6 +45,8 @@ pre{white-space:pre-wrap;background:var(--chip);border-radius:9px;padding:12px;f
 .chip-on{background:var(--ink)!important;color:#fff!important}
 .hangup{border:1px solid #f0b429;background:rgba(240,180,41,.12);border-radius:10px;padding:12px;margin:10px 0}
 .hangup li{margin:4px 0}
+.timeline{margin-top:4px}.timeline h4{margin:4px 0 8px;font-size:13px;letter-spacing:1px}.call{border-left:3px solid #cbbd8a;padding:2px 0 2px 10px;margin:8px 0}.call b{font-size:12.5px}.call .quote{padding-bottom:2px}
+#followup-form{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}#followup-sentence{min-height:64px}
 a.btn{display:inline-flex;align-items:center;justify-content:center;font-weight:600;border-radius:9px;padding:11px 16px;min-height:44px;background:var(--chip);color:var(--ink);text-decoration:none;flex:1}
 input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit}
 footer a{color:inherit;text-decoration:underline;display:inline-block;padding:6px 2px}
@@ -114,6 +116,15 @@ footer{max-width:1060px;margin:auto;padding:0 20px 34px;color:var(--mut);font-si
 <p class="sub">What you asked for vs. what they promised — and where they don't match.</p>
 <div id="result"><p class="empty">Your receipt will appear here.</p></div>
 <div id="actions" hidden>
+<div class="row"><button class="ghost" id="followup-call-btn" aria-expanded="false">↻ Add follow-up call · <span lang="ko">다시 통화했어요</span></button></div>
+<div id="followup-form" hidden>
+<label for="followup-date">Follow-up call date · <span lang="ko">재통화 날짜</span></label>
+<input type="date" id="followup-date">
+<label for="followup-sentence">What did they promise this time? One sentence. <span lang="ko">이번에는 뭐라고 약속했나요?</span></label>
+<textarea id="followup-sentence" placeholder="예: 그 다음 주 월요일로 연기하겠습니다."></textarea>
+<p class="sub" id="followup-note">This adds a call to the timeline on your copy. Create a new share link afterwards if you want to share the updated receipt.</p>
+<div class="row"><button class="ghost" id="followup-add">Add to timeline</button><button class="ghost" id="followup-cancel">Cancel</button></div>
+</div>
 <h3 style="margin:18px 0 8px">Keep this receipt</h3>
 <div class="row">
 <button class="ghost" id="copy-summary">Copy summary</button>
@@ -262,7 +273,7 @@ function extract(segments, { callDate }) {
 
     if (isQ && dl && RE_REQUEST.test(text)) {
       if (what && !requests.some((r) => r.what === what)) {
-        requests.push({ what, wantedBy: dl.due, quote: text, start: s.start });
+        requests.push({ what, wantedBy: dl.due, quote: text, start: s.start, callDate, callIndex: 1 });
       }
       continue;
     }
@@ -271,12 +282,22 @@ function extract(segments, { callDate }) {
       const pwhat = what ?? 'promise'; // B2: topic-less one-sentence promise (Quick receipt)
       promises.push({
         what: pwhat, due: dl ? dl.due : null, dueFrom: dl?.dueFrom ?? null, kind: dl ? dl.kind : 'vague',
-        conditional: Boolean(dl) && RE_CONDITION.test(text), status: 'final', quote: text, start: s.start,
+        conditional: Boolean(dl) && RE_CONDITION.test(text), status: 'final', quote: text, start: s.start, callDate, callIndex: 1,
       });
     }
   }
 
-  // 약속 정리: what별로 기한이 있는 약속 중 마지막이 final, 다른 날짜의 이전 약속은 superseded
+  const flags = finalizeReceipt({ requests, promises, refusals, caseNumber });
+  return {
+    caseNumber, requests, promises, refusals, flags,
+    calls: [{ callDate, quotes: promises.map((p) => p.quote) }],
+  };
+}
+
+// 약속 상태와 플래그를 전체 통화 기준으로 다시 계산한다. 재통화가 붙어도
+// 같은 규칙을 쓰므로, 통화 사이의 날짜 변경도 PROMISE_CHANGED가 된다.
+function finalizeReceipt(r) {
+  const promises = r.promises || [], requests = r.requests || [], refusals = r.refusals || [];
   const flags = new Set();
   const whats = [...new Set(promises.map((p) => p.what))];
   const finals = {};
@@ -285,31 +306,89 @@ function extract(segments, { callDate }) {
     const dated = ps.filter((p) => p.due);
     if (dated.length) {
       const last = dated[dated.length - 1];
-      for (const p of ps) if (p !== last) p.status = 'superseded';
+      for (const p of ps) p.status = p === last ? 'final' : 'superseded';
       if (dated.some((p) => p.due !== last.due)) flags.add('PROMISE_CHANGED');
       finals[w] = last;
     } else {
       const last = ps[ps.length - 1];
-      for (const p of ps) if (p !== last) p.status = 'superseded';
+      for (const p of ps) p.status = p === last ? 'final' : 'superseded';
       finals[w] = last;
     }
   }
   if (promises.length && !promises.some((p) => p.due)) flags.add('NO_DEADLINE');
   if (Object.values(finals).some((p) => p.conditional)) flags.add('CONDITIONAL');
-  for (const r of requests) {
-    const f = finals[r.what];
-    if (f && f.due && f.due > r.wantedBy) flags.add('DEADLINE_MISMATCH');
+  for (const q of requests) {
+    const f = finals[q.what];
+    if (f && f.due && q.wantedBy && f.due > q.wantedBy) flags.add('DEADLINE_MISMATCH');
   }
   if (refusals.length) flags.add('REFUSED');
-  if (!caseNumber) flags.add('NO_CASE_NUMBER');
+  if (!r.caseNumber) flags.add('NO_CASE_NUMBER');
+  r.flags = FLAG_SET.filter((f) => flags.has(f));
+  return r.flags;
+}
 
-  return { caseNumber, requests, promises, refusals, flags: FLAG_SET.filter((f) => flags.has(f)) };
+// 구 공유 링크(calls 없음)와 새 형식을 같은 모양으로 맞춘다. 원본은 바꾸지 않는다.
+function normalizeReceipt(input, fallbackCallDate) {
+  const r = JSON.parse(JSON.stringify(input || {}));
+  r.requests = Array.isArray(r.requests) ? r.requests : [];
+  r.promises = Array.isArray(r.promises) ? r.promises : [];
+  r.refusals = Array.isArray(r.refusals) ? r.refusals : [];
+  r.flags = Array.isArray(r.flags) ? r.flags : [];
+  r.caseNumber = r.caseNumber || null;
+  const firstDate = r.callDate || fallbackCallDate || r.promises[0]?.callDate || null;
+  let calls = Array.isArray(r.calls)
+    ? r.calls.filter((c) => c && /^\d{4}-\d{2}-\d{2}$/.test(c.callDate || ''))
+      .map((c) => ({ callDate: c.callDate, quotes: Array.isArray(c.quotes) ? c.quotes.filter((q) => typeof q === 'string') : [] }))
+    : [];
+  if (!calls.length) calls = [{ callDate: firstDate, quotes: r.promises.map((p) => p.quote).filter(Boolean) }];
+  r.calls = calls;
+  // callIndex가 없는 약속은 calls의 인용 순서로 통화 번호를 추정하고,
+  // 그래도 모르면 첫 통화로 둔다(구 백엔드가 새 필드를 지운 경우 포함).
+  const quoteCall = new Map();
+  calls.forEach((c, i) => c.quotes.forEach((q) => { if (!quoteCall.has(q)) quoteCall.set(q, i + 1); }));
+  for (const p of r.promises) {
+    if (!Number.isInteger(p.callIndex) || p.callIndex < 1 || p.callIndex > calls.length) {
+      p.callIndex = quoteCall.get(p.quote) || 1;
+    }
+    if (!p.callDate) p.callDate = calls[p.callIndex - 1]?.callDate || firstDate;
+    if (!p.status) p.status = 'final';
+  }
+  // 구 백엔드는 refusals를 저장하지 않았으므로, 저장된 REFUSED 플래그가
+  // 재계산에서 사라지지 않게 자리표시자를 둔다.
+  if (r.flags.includes('REFUSED') && !r.refusals.length) r.refusals = [{ quote: '(refusal recorded in original receipt)' }];
+  if (r.promises.length) finalizeReceipt(r);
+  return r;
+}
+
+// G2: 저장된 영수증에 재통화 한 건(날짜 + 약속 한 문장)을 이어 붙인다.
+function addFollowUpCall(receipt, { callDate, sentence }) {
+  const text = String(sentence || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(callDate || '') || !text) {
+    throw new Error('follow-up call needs a date and one sentence');
+  }
+  const r = normalizeReceipt(receipt, receipt?.callDate);
+  const next = extract([{ text }], { callDate });
+  const callIndex = r.calls.length + 1;
+  // "그 다음 주 월요일로 연기하겠습니다"처럼 주제어가 없는 문장은
+  // 기존 최종 약속의 주제를 이어받아야 통화 간 변경으로 판정된다.
+  const prevFinal = [...r.promises].reverse().find((p) => p.status === 'final') || r.promises[r.promises.length - 1];
+  for (const p of next.promises) {
+    if (p.what === 'promise' && prevFinal?.what) p.what = prevFinal.what;
+    p.callDate = callDate;
+    p.callIndex = callIndex;
+  }
+  r.promises.push(...next.promises);
+  r.refusals.push(...next.refusals);
+  if (next.caseNumber) r.caseNumber = next.caseNumber;
+  r.calls.push({ callDate, quotes: next.promises.length ? next.promises.map((p) => p.quote) : [text] });
+  finalizeReceipt(r);
+  return r;
 }
 
 // ---------- 심사관용 영어 요약 (번역 API 없이 구조에서 생성) ----------
 const WHAT_EN = { promise: 'Promise', refund: 'Refund', transfer_proof: 'Transfer-error certificate', card_history: 'Card statement', block_reason: 'Reason for payment block', callback: 'Call back' };
 const FLAG_EN = {
-  NO_DEADLINE: 'No date was promised', CONDITIONAL: 'Promise depends on a condition', PROMISE_CHANGED: 'Promise changed during the call',
+  NO_DEADLINE: 'No date was promised', CONDITIONAL: 'Promise depends on a condition', PROMISE_CHANGED: 'Promise changed',
   DEADLINE_MISMATCH: 'Promised later than you asked', REFUSED: 'Part of your request was refused', NO_CASE_NUMBER: 'No case number given',
 };
 const dayName = (s) => toDate(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -320,6 +399,16 @@ function englishSummary(r) {
     const when = p.due ? (p.dueFrom ? `${dayName(p.dueFrom)}–${dayName(p.due)}` : dayName(p.due)) : 'no date';
     lines.push(`They promised: ${WHAT_EN[p.what]} — ${when}${p.conditional ? ' (if condition met)' : ''}`);
   }
+  const calls = Array.isArray(r.calls) ? r.calls : [];
+  if (calls.length > 1) {
+    calls.forEach((c, i) => {
+      const ps = r.promises.filter((p) => (p.callIndex || 1) === i + 1);
+      const detail = ps.length
+        ? ps.map((p) => `"${p.quote}"${p.due ? ` (due ${dayName(p.due)})` : ' (no date)'}`).join('; ')
+        : (c.quotes || []).map((q) => `"${q}"`).join('; ');
+      lines.push(`Call ${i + 1} (${c.callDate}): ${detail}`);
+    });
+  }
   for (const f of r.flags) lines.push(`⚠ ${FLAG_EN[f]}`);
   lines.push(`Case number: ${r.caseNumber ?? 'none'}`);
   return lines;
@@ -328,8 +417,25 @@ function englishSummary(r) {
 // ---------- 재통화 스크립트 ----------
 const WHAT_KO = { promise: '약속', refund: '환불', transfer_proof: '송금 오류 확인증', card_history: '카드 결제내역', block_reason: '차단 사유 회신', callback: '회신 전화' };
 function followUpScript(r, { callDate, today, agentName = '상담원' }) {
-  const out = [`안녕하세요. ${callDate}에 통화한 건으로 연락드렸습니다.`];
+  const calls = Array.isArray(r.calls) ? r.calls : [];
+  const firstDate = calls[0]?.callDate || callDate;
+  const out = [`안녕하세요. ${firstDate}에 통화한 건으로 연락드렸습니다.`];
   if (r.caseNumber) out.push(`접수번호는 ${r.caseNumber}입니다.`);
+  if (calls.length > 1) {
+    const ordered = [...r.promises].sort((a, b) => (a.callIndex || 1) - (b.callIndex || 1));
+    ordered.forEach((p, i) => {
+      const d = p.callDate || calls[(p.callIndex || 1) - 1]?.callDate || firstDate;
+      const verb = i === 0 ? '안내받았습니다' : '다시 안내받았습니다';
+      out.push(`${d} 통화에서는 "${p.quote}"라고 ${verb}.`);
+    });
+    const fin = [...r.promises].reverse().find((p) => p.status === 'final');
+    if (fin?.due && fin.due < today) out.push(`그런데 오늘(${today})까지 ${WHAT_KO[fin.what] || '약속'}이(가) 완료되지 않았습니다.`);
+    else if (fin && !fin.due) out.push(`${WHAT_KO[fin.what] || '약속'} 완료 날짜를 구체적으로 알려 주세요.`);
+    if (r.flags?.includes('PROMISE_CHANGED')) out.push('약속이 바뀐 사유도 기록해 주세요.');
+    if (!r.caseNumber) out.push('이번 통화의 접수번호를 꼭 알려 주세요.');
+    out.push('처리 예정일과 담당 부서를 문자나 이메일로도 보내 주실 수 있을까요?');
+    return out.join('\n');
+  }
   for (const p of r.promises.filter((x) => x.status === 'final')) {
     if (p.due && p.due < today) out.push(`당시 ${agentName}께서 "${p.quote}"라고 안내하셨는데, 오늘(${today})까지 ${WHAT_KO[p.what]}이(가) 완료되지 않았습니다.`);
     else if (!p.due) out.push(`당시 "${p.quote}"라는 안내만 받았습니다. ${WHAT_KO[p.what]} 완료 날짜를 구체적으로 알려 주세요.`);
@@ -440,23 +546,46 @@ function renderTranscript(){
  $('transcript').innerHTML=lastTurns.map((t,i)=>`<div class="turn ${t.who}"><b>${t.who==='A'?'Agent':'You'}</b>${esc(t.text)}${en&&en[i]?`<span class="en">EN: ${esc(en[i])}</span>`:''}</div>`).join('');
 }
 $('show-en').onchange=e=>{showEnglish=e.target.checked;renderTranscript();};
+function timelineHtml(r){
+ const calls=Array.isArray(r.calls)?r.calls:[];
+ if(calls.length<2)return'';
+ const blocks=calls.map((c,i)=>{
+  const ps=r.promises.filter(p=>(p.callIndex||1)===i+1);
+  const rows=ps.length?ps.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?dayName2(p.due):'no date'}</b></div><div class="quote">“${esc(p.quote)}”</div>`).join('')
+   :(c.quotes||[]).map(q=>`<div class="quote">“${esc(q)}”</div>`).join('');
+  return `<div class="call"><b>Call ${i+1} · ${esc(c.callDate)}</b>${rows}</div>`;
+ }).join('');
+ return `<div class="hr"></div><div class="timeline"><h4>TIMELINE · <span lang="ko">통화 기록</span></h4>${blocks}</div>`;
+}
+function renderReceipt(r,callDate,sharedNote=''){
+ const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${q.wantedBy?dayName2(q.wantedBy):'—'}</b></div><div class="quote">“${esc(q.quote||'')}”</div>`).join('')||'<div class="kv"><span>You asked</span><b>—</b></div>';
+ const prom=r.promises.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>They promised · ${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?(p.dueFrom?dayName2(p.dueFrom)+' – ':'')+dayName2(p.due):'no date'}${p.conditional?' *':''}</b></div><div class="quote">“${esc(p.quote)}”</div>`).join('')||'<div class="kv"><span>They promised</span><b>nothing dated</b></div>';
+ const flags=r.flags.length?r.flags.map(f=>`<div class="flag">⚠ <span><b>${esc(f)}</b> — ${esc(englishSummary({requests:[],promises:[],flags:[f],caseNumber:null})[0].replace('⚠ ',''))}</span></div>`).join('')
+  :'<div class="flag ok">✓ <span><b>No mismatch.</b> The promise matches what you asked for, with a date and a case number.</span></div>';
+ $('result').innerHTML=(sharedNote?`<p class="sub">${esc(sharedNote)}</p>`:'')+`<div class="receipt"><h3>CALL RECEIPT</h3><div class="c">Call date ${esc(callDate)} · Case ${esc(r.caseNumber??'none given')}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}${timelineHtml(r)}<div class="hr"></div><div class="c">* conditional promise · keep this receipt until the money lands</div></div>${flags}`;
+ $('actions').hidden=false;
+ $('followup').textContent=followUpScript(r,{callDate,today:new Date().toISOString().slice(0,10)});
+ renderHangup(r);updateGoogleCal(r);
+}
+function resetFollowUpForm(){
+ $('followup-form').hidden=true;
+ $('followup-call-btn').setAttribute('aria-expanded','false');
+ $('followup-sentence').value='';
+ $('followup-date').value=new Date().toLocaleDateString('en-CA');
+ $('followup-note').textContent='This adds a call to the timeline on your copy. Create a new share link afterwards if you want to share the updated receipt.';
+}
 function run(){
  const{turns,callDate,scenarioId,wantedBy}=currentInput();
  if(!turns.length){$('result').innerHTML='<p class="empty">Add a transcript first.</p>';return;}
  lastTurns=turns;lastScenarioId=scenarioId??null;renderTranscript();
  const r=extract(turns.map(t=>({text:t.text})),{callDate});
  if(wantedBy){const fin=r.promises.find(x=>x.status==='final');
-   r.requests=[{what:fin?fin.what:'promise',wantedBy,quote:'(the deadline you asked for)'}];
-   if(fin&&fin.due&&fin.due>wantedBy&&!r.flags.includes('DEADLINE_MISMATCH'))r.flags.push('DEADLINE_MISMATCH');}
+  r.requests=[{what:fin?fin.what:'promise',wantedBy,quote:'(the deadline you asked for)',callDate,callIndex:1}];
+  if(fin&&fin.due&&fin.due>wantedBy&&!r.flags.includes('DEADLINE_MISMATCH'))r.flags.push('DEADLINE_MISMATCH');}
  last={r,callDate};
- const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${dayName2(q.wantedBy)}</b></div><div class="quote">“${esc(q.quote)}”</div>`).join('')||'<div class="kv"><span>You asked</span><b>—</b></div>';
- const prom=r.promises.map(p=>`<div class="kv ${p.status==='superseded'?'superseded':''}"><span>They promised · ${esc(p.what)}${p.status==='superseded'?' (changed)':''}</span><b>${p.due?(p.dueFrom?dayName2(p.dueFrom)+' – ':'')+dayName2(p.due):'no date'}${p.conditional?' *':''}</b></div><div class="quote">“${esc(p.quote)}”</div>`).join('')||'<div class="kv"><span>They promised</span><b>nothing dated</b></div>';
- const flags=r.flags.length?r.flags.map(f=>`<div class="flag">⚠ <span><b>${f}</b> — ${esc(englishSummary({requests:[],promises:[],flags:[f],caseNumber:null})[0].replace('⚠ ',''))}</span></div>`).join('')
-   :'<div class="flag ok">✓ <span><b>No mismatch.</b> The promise matches what you asked for, with a date and a case number.</span></div>';
- $('result').innerHTML=`<div class="receipt"><h3>CALL RECEIPT</h3><div class="c">Call date ${callDate} · Case ${esc(r.caseNumber??'none given')}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}<div class="hr"></div><div class="c">* conditional promise · keep this receipt until the money lands</div></div>${flags}`;
- $('actions').hidden=false;
- $('followup').textContent=followUpScript(r,{callDate,today:new Date().toISOString().slice(0,10)});
- renderHangup(r);updateGoogleCal(r);
+ resetFollowUpForm();
+ $('share-out').textContent='';
+ renderReceipt(r,callDate);
 }
 function renderHangup(r){
  const items=[];
@@ -473,6 +602,23 @@ function updateGoogleCal(r){
  else{a.href='#';a.setAttribute('aria-disabled','true');a.style.opacity='.5';}
 }
 $('run').onclick=run;
+$('followup-call-btn').onclick=()=>{
+ const form=$('followup-form');form.hidden=!form.hidden;
+ $('followup-call-btn').setAttribute('aria-expanded',String(!form.hidden));
+ if(!form.hidden){if(!$('followup-date').value)$('followup-date').value=new Date().toLocaleDateString('en-CA');$('followup-sentence').focus();}
+};
+$('followup-cancel').onclick=resetFollowUpForm;
+$('followup-add').onclick=()=>{
+ if(!last)return;
+ const date=$('followup-date').value,sentence=$('followup-sentence').value.trim();
+ if(!date||!sentence){$('followup-note').textContent='Add the follow-up call date and the one sentence they promised.';return;}
+ try{last.r=addFollowUpCall(last.r,{callDate:date,sentence});}
+ catch(e){$('followup-note').textContent='Could not add that call — check the date and sentence.';return;}
+ if(lastTurns){lastTurns=[...lastTurns,{who:'A',text:`[${date} 재통화] ${sentence}`}];lastScenarioId=null;renderTranscript();}
+ $('share-out').textContent='';
+ resetFollowUpForm();
+ renderReceipt(last.r,last.callDate);
+};
 async function copyText(t,btn){try{await navigator.clipboard.writeText(t);btn.textContent='Copied ✓';}catch{btn.textContent='Copy failed — select manually';}
  setTimeout(()=>btn.textContent=btn.dataset.label,1800);}
 for(const id of['copy-summary','copy-follow']){const b=$(id);b.dataset.label=b.textContent;}
@@ -497,20 +643,16 @@ const SHARE_API='https://zam6xvas7dcggztv7nhogm25ki0nokbw.lambda-url.ap-southeas
    try{await navigator.clipboard.writeText(url);out.innerHTML+=' (copied ✓)';}catch{}
   }catch(e){out.textContent='Could not create share link ('+e.message+'). Copy the summary instead.';}
   btn.disabled=false;};
- // Shared receipt view ?r=<id>
+ // Shared receipt view ?r=<id> — old links have no `calls`; normalizeReceipt
+ // rebuilds a one-call timeline so they still render exactly as before.
  const rid=new URLSearchParams(location.search).get('r');
  if(rid&&SHARE_API){fetch(SHARE_API.replace(/\/$/,'')+'/share/'+encodeURIComponent(rid)).then(r=>r.json().then(d=>({ok:r.ok,d}))).then(({ok,d})=>{
    if(!ok)throw new Error(d.error||'not found');
-   last={r:d.receipt,callDate:d.receipt.callDate};
-   $('result').innerHTML='<p class="sub">Shared receipt (read-only, expires '+new Date(d.expiresAt*1000).toLocaleDateString()+')</p>';
-   runShared(d.receipt,d.receipt.callDate);
+   const receipt=normalizeReceipt(d.receipt,d.receipt.callDate);
+   last={r:receipt,callDate:d.receipt.callDate};
+   resetFollowUpForm();
+   renderReceipt(receipt,d.receipt.callDate,'Shared receipt (read-only original, expires '+new Date(d.expiresAt*1000).toLocaleDateString()+'). Adding a follow-up call updates your copy only.');
   }).catch(e=>{$('result').innerHTML='<p class="empty">This share link is invalid or expired.</p>';});}
- function runShared(r,callDate){
-   const req=r.requests.map(q=>`<div class="kv"><span>You asked · ${esc(q.what)}</span><b>by ${esc(q.wantedBy||'—')}</b></div><div class="quote">“${esc(q.quote||'')}”</div>`).join('');
-   const prom=r.promises.map(x=>`<div class="kv ${x.status==='superseded'?'superseded':''}"><span>They promised · ${esc(x.what)}</span><b>${esc(x.due||'no date')}</b></div><div class="quote">“${esc(x.quote||'')}”</div>`).join('');
-   $('result').innerHTML+=`<div class="receipt"><h3>CALL RECEIPT</h3><div class="c">Call date ${esc(callDate)} · Case ${esc(r.caseNumber??'none given')}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}</div>`+(r.flags.length?r.flags.map(f=>`<div class="flag">⚠ <span><b>${esc(f)}</b></span></div>`).join(''):'<div class="flag ok">✓ No mismatch.</div>');
-   $('actions').hidden=false;$('followup').textContent=followUpScript(r,{callDate,today:new Date().toISOString().slice(0,10)});
- }
 })();
 
 // Dictation (browser built-in; graceful fallback)
