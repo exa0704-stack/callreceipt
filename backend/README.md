@@ -6,9 +6,10 @@ No Cognito: share-only, unguessable 24-char IDs, receipt fields whitelisted
 and truncated server-side, 16 KB payload cap, CORS locked to
 https://callreceipt.amplify.app. There is no reserved-concurrency setting
 on the function: the account's Lambda concurrency limit is 10, which limits
-how many invocations run at once — it is not a cap on total request volume,
+how many invocations run at once. it is not a cap on total request volume,
 so it does not by itself bound cost. `template.yaml` defines a CloudWatch
-alarm (`InvocationAlarm`) that fires when invocations exceed 1,000 in an hour (Sum over an 3,600-second period, threshold 1000,
+alarm (`InvocationAlarm`) that fires when invocations exceed 5,000 in a
+day (Sum over an 86,400-second period, threshold 5000,
 GreaterThanThreshold). The alarm's actions (ALARM and OK) publish to an
 SNS topic (`AlertTopic`) with an email subscription to the `AlertEmail`
 parameter (default exa0704@gmail.com; SNS email is free for the first
@@ -17,7 +18,7 @@ from the confirmation email, or no alerts will be delivered. The function
 logs in JSON format at WARN level for both application and system logs
 (`LoggingConfig`), which drops the per-invocation START/END/REPORT
 platform logs, and its log group (`/aws/lambda/callreceipt-share`) has
-1-day retention — together these bound CloudWatch Logs ingestion/storage
+1-day retention. together these bound CloudWatch Logs ingestion/storage
 cost under abuse.
 
 Cost guardrails: free-plan account (credits cover), Lambda always-free
@@ -59,8 +60,8 @@ and set SHARE_API back to ''.
 ## Emergency throttle (abuse / credit drain)
 
 If the invocation alarm fires or credits are draining: open the Lambda
-console (ap-southeast-2) → the share function → Configuration →
-Concurrency → set reserved concurrency to **0** (the console "Throttle"
+console (ap-southeast-2) to the share function to Configuration to
+Concurrency to set reserved concurrency to **0** (the console "Throttle"
 action). This immediately stops all share-link creation/reads while the
 Amplify site, demo, paste, and extraction keep working. To restore, set
 reserved concurrency back to "Use unreserved account concurrency".
