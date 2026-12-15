@@ -1,0 +1,242 @@
+// v6 on-device AI: evidence gate, fake Chrome models, Whisper fallback.
+// No real model is downloaded in tests.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { indexHtml, extract, parseAiGate, mergeAiSuggestions, numberedSentences, aiWeakReceipt, withTimeout } from './engine.mjs';
+
+const C = '2026-12-15';
+const TEXT = [
+  '환불이 아직 안 들어왔어요.',
+  '담당 부서에서 확인한 뒤 다음 주 화요일까지 환불을 마치도록 하겠습니다.',
+  '접수번호는 CS-20418입니다.',
+].join('\n');
+const SENTENCES = numberedSentences(TEXT);
+
+test('gate: valid sentence numbers, rules recompute date and case', () => {
+  assert.equal(SENTENCES.length, 3);
+  const gated = parseAiGate('{"promises":[{"i":1,"what":"refund"}],"case":[{"i":2}]}', SENTENCES, { callDate: C });
+  assert.equal(gated.ok, true);
+  assert.equal(gated.suggestions.length, 2);
+  const promise = gated.suggestions.find((x) => x.kind === 'promise');
+  assert.equal(promise.quote, SENTENCES[1]);
+  assert.equal(promise.due, '2026-12-22');
+  assert.equal(promise.aiSuggested, true);
+  assert.equal(gated.suggestions.find((x) => x.kind === 'case').caseNumber, 'CS-20418');
+});
+
+test('gate: invented index and unknown topic are rejected', () => {
+  const gated = parseAiGate({ promises: [{ i: 99, what: 'refund' }, { i: 1, what: 'lottery' }] }, SENTENCES, { callDate: C });
+  assert.equal(gated.suggestions.length, 0);
+  assert.deepEqual(gated.rejected.sort(), ['bad-index', 'bad-what']);
+});
+
+test('gate: a date field from the model rejects that item', () => {
+  const gated = parseAiGate({ promises: [{ i: 1, what: 'refund', due: '2027-01-01' }] }, SENTENCES, { callDate: C });
+  assert.equal(gated.suggestions.length, 0);
+  assert.deepEqual(gated.rejected, ['unexpected-field']);
+});
+
+test('gate: broken JSON and wrong shape keep the rule result only', () => {
+  for (const raw of ['not json', '[]', '{"promises":"soon"}', '{"extra":[]}']) {
+    const gated = parseAiGate(raw, SENTENCES, { callDate: C });
+    assert.equal(gated.suggestions.length, 0, raw);
+  }
+});
+
+test('gate: case suggestion needs a case number in that sentence', () => {
+  const gated = parseAiGate({ case: [{ i: 0 }] }, SENTENCES, { callDate: C });
+  assert.equal(gated.suggestions.length, 0);
+  assert.deepEqual(gated.rejected, ['no-case-in-sentence']);
+});
+
+test('gate: conflict with the rule receipt is flagged for confirmation', () => {
+  const base = extract([{ text: '다음 주 월요일까지 환불 처리해드리겠습니다.' }], { callDate: C });
+  const gated = parseAiGate({ promises: [{ i: 1, what: 'refund' }] }, SENTENCES, { callDate: C, baseReceipt: base });
+  assert.equal(gated.suggestions[0].conflict, true);
+  assert.equal(gated.suggestions[0].due, '2026-12-22');
+});
+
+test('merge: confirmed suggestion joins the receipt, flags recomputed', () => {
+  const base = extract([{ text: '환불이 아직 안 들어왔어요.' }], { callDate: C });
+  assert.equal(base.promises.length, 0);
+  const gated = parseAiGate({ promises: [{ i: 1, what: 'refund' }], case: [{ i: 2 }] }, SENTENCES, { callDate: C, baseReceipt: base });
+  const merged = mergeAiSuggestions(base, gated.suggestions, { callDate: C });
+  assert.equal(merged.promises.length, 1);
+  assert.equal(merged.promises[0].due, '2026-12-22');
+  assert.equal(merged.promises[0].source, 'ai');
+  assert.equal(merged.caseNumber, 'CS-20418');
+  assert.ok(!merged.flags.includes('NO_CASE_NUMBER'));
+  assert.ok(!merged.flags.includes('NO_DEADLINE'));
+});
+
+test('weak receipt detection for showing the AI button', () => {
+  assert.equal(aiWeakReceipt({ promises: [] }, 3), true);
+  assert.equal(aiWeakReceipt({ promises: [{ what: 'other', status: 'final' }] }, 3), true);
+  assert.equal(aiWeakReceipt({ promises: [{ what: 'refund', status: 'final' }] }, 3), false);
+  assert.equal(aiWeakReceipt({ promises: [{ what: 'refund', status: 'final' }] }, 15), true);
+});
+
+test('timeout: a slow model answer is abandoned', async () => {
+  await assert.rejects(withTimeout(new Promise(() => {}), 20), /timeout/);
+  assert.equal(await withTimeout(Promise.resolve('ok'), 1000), 'ok');
+});
+
+function domWith(lang, fakes) {
+  return new JSDOM(indexHtml, {
+    url: `https://x.example/?lang=${lang}`,
+    runScripts: 'dangerously',
+    beforeParse(window) { Object.assign(window, fakes); },
+  });
+}
+const tick = () => new Promise((r) => setTimeout(r, 30));
+
+test('AI-1 unsupported: no translation or AI buttons anywhere', () => {
+  const d = domWith('en', {});
+  const doc = d.window.document;
+  doc.getElementById('v4-sms-new').click();
+  doc.getElementById('v4-sms').value = '[민트페이] 환불 요청이 접수되었습니다. 처리예정일: 2026.12.18 접수번호: 20261215-00347';
+  doc.getElementById('v4-sms-go').click();
+  assert.equal(doc.querySelector('[data-translate-quote]'), null);
+  assert.equal(doc.getElementById('v4-ai-find').hidden, true);
+  assert.equal(doc.getElementById('script-translate'), null);
+  d.window.close();
+});
+
+test('AI-1 fake Translator and LanguageDetector: quote translation works', async () => {
+  const calls = [];
+  const d = domWith('en', {
+    Translator: {
+      availability: async () => 'available',
+      create: async (opts) => {
+        calls.push(opts);
+        return { translate: async (text) => 'Translated: ' + text, destroy() {} };
+      },
+    },
+    LanguageDetector: {
+      availability: async () => 'available',
+      create: async () => ({
+        detect: async () => [{ detectedLanguage: 'ko', confidence: 0.99 }],
+        destroy() {},
+      }),
+    },
+  });
+  const doc = d.window.document;
+  assert.equal(await d.window.__crAI.detectTextLanguage('환불해 주세요'), 'ko');
+  doc.getElementById('v4-sms-new').click();
+  doc.getElementById('v4-sms').value = '[민트페이] 환불 요청이 접수되었습니다. 처리예정일: 2026.12.18 접수번호: 20261215-00347';
+  doc.getElementById('v4-sms').dispatchEvent(new d.window.Event('change'));
+  await tick();
+  assert.equal(doc.getElementById('detected-lang').hidden, false);
+  doc.getElementById('v4-sms-go').click();
+  const btn = doc.querySelector('[data-translate-quote]');
+  assert.ok(btn, 'translation button shown when Translator exists');
+  btn.click();
+  await tick();
+  assert.match(doc.getElementById('v4-result').textContent, /Machine translation on this device/);
+  assert.equal(calls[0].sourceLanguage, 'ko');
+  assert.equal(calls[0].targetLanguage, 'en');
+  d.window.close();
+});
+
+test('AI-2 fake LanguageModel: suggestion needs one tap to join', async () => {
+  const d = domWith('ko', {
+    LanguageModel: {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async () => '{"promises":[{"i":1,"what":"refund"}],"case":[{"i":2}]}',
+        destroy() {},
+      }),
+    },
+  });
+  const doc = d.window.document;
+  doc.querySelector('[data-go="demo"]').click();
+  doc.querySelector('[data-go="advanced"]').click();
+  doc.getElementById('v4-transcript').value = TEXT;
+  doc.getElementById('v4-advanced-go').click();
+  const aiBtn = doc.getElementById('v4-ai-find');
+  assert.equal(aiBtn.hidden, false, 'weak rule result shows the AI button');
+  aiBtn.click();
+  await tick();
+  const out = doc.getElementById('ai-out');
+  assert.match(out.textContent, /AI 제안/);
+  assert.match(out.textContent, /맞아요/);
+  const before = JSON.parse(d.window.localStorage.getItem('cr-receipts'));
+  assert.ok(!before[before.length - 1].receipt.promises.some((p) => p.source === 'ai'));
+  out.querySelector('[data-ai-confirm]').click();
+  await tick();
+  assert.match(doc.getElementById('v4-result').textContent, /AI 제안/);
+  const after = JSON.parse(d.window.localStorage.getItem('cr-receipts'));
+  assert.ok(after[after.length - 1].receipt.promises.some((p) => p.source === 'ai' && p.due === '2026-12-22'));
+  d.window.close();
+});
+
+test('AI-2 fake model with invented facts: nothing is added', async () => {
+  const d = domWith('ko', {
+    LanguageModel: {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async () => '{"promises":[{"i":42,"what":"refund","due":"2027-01-01"}]}',
+        destroy() {},
+      }),
+    },
+  });
+  const doc = d.window.document;
+  doc.querySelector('[data-go="demo"]').click();
+  doc.querySelector('[data-go="advanced"]').click();
+  doc.getElementById('v4-transcript').value = TEXT;
+  doc.getElementById('v4-advanced-go').click();
+  doc.getElementById('v4-ai-find').click();
+  await tick();
+  assert.match(doc.getElementById('ai-out').textContent, /새로 찾은 약속이 없어요/);
+  assert.doesNotMatch(doc.getElementById('v4-result').textContent, /2027/);
+  d.window.close();
+});
+
+test('AI-3 recording screen: notice, editable text, manual fallback path', () => {
+  const d = domWith('ko', {});
+  const doc = d.window.document;
+  const home = doc.querySelector('[data-screen="home"]');
+  assert.match(home.textContent, /녹음 파일로 만들기 \(실험\)/);
+  doc.querySelector('[data-go="recording"]').click();
+  const screen = doc.querySelector('[data-screen="recording"]');
+  assert.equal(screen.classList.contains('on'), true);
+  assert.match(screen.textContent, /모델 파일을 한 번 내려받아요/);
+  assert.match(screen.textContent, /녹음은 이 기기 밖으로 나가지 않아요/);
+  assert.match(screen.textContent, /날짜와 번호를 꼭 확인하세요/);
+  assert.equal(doc.getElementById('rec-file').accept, 'audio/*');
+  // No file chosen: stays on the screen with guidance, nothing breaks.
+  doc.getElementById('rec-start').click();
+  assert.match(doc.getElementById('rec-status').textContent, /파일을 고른 뒤/);
+  // Editable transcript fallback still makes a receipt.
+  doc.getElementById('rec-text').value = '다음 주 화요일까지 환불 처리해드리겠습니다.';
+  doc.getElementById('rec-make').click();
+  assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'), true);
+  assert.match(doc.getElementById('v4-result').textContent, /환불/);
+  d.window.close();
+});
+
+test('AI-3 worker source: Transformers.js Whisper from Hugging Face, no upload', () => {
+  const d = domWith('en', {});
+  const src = d.window.__crAI.WHISPER_WORKER_SOURCE;
+  assert.match(src, /@huggingface\/transformers/);
+  assert.match(src, /onnx-community\/whisper-base/);
+  assert.match(src, /allowLocalModels = false/);
+  assert.match(src, /webgpu/);
+  assert.match(src, /wasm/);
+  assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|sendBeacon/);
+  d.window.close();
+});
+
+test('footer states the honest AI boundary in both languages', () => {
+  const ko = domWith('ko', {});
+  assert.match(ko.window.document.querySelector('footer').textContent,
+    /서버 AI는 쓰지 않아요\. AI는 이 기기 안에서만 동작하고, 결과는 규칙으로 다시 확인해요/);
+  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6/);
+  ko.window.close();
+  const en = domWith('en', {});
+  assert.match(en.window.document.querySelector('footer').textContent,
+    /No server AI is used\. AI runs only on this device, and rules check every result/);
+  assert.match(en.window.document.querySelector('footer').textContent, /Version 6/);
+  en.window.close();
+});

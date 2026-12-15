@@ -28,6 +28,14 @@ They test the code that is actually deployed, nothing here copies the engine:
   languages (visible text, placeholders, aria labels, title, meta),
   original text is labelled, the legacy screen and lookbehind regex are
   gone from the source, and the cache header config is present.
+- **`ai.test.mjs`** (16 tests), v6 on-device AI. Evidence gate unit tests
+  (valid numbers, invented index, unknown topic, model date field, broken
+  JSON, case sentence, conflict, merge, weak receipt, timeout), fake
+  Translator, LanguageDetector, and LanguageModel objects in jsdom
+  (buttons hidden when unsupported, quote translation, one-tap confirm,
+  invented facts rejected), the experimental recording screen and its
+  editable fallback, the Whisper worker source, and the honest footer.
+  No real model is downloaded in tests.
 - **`scenarios_ko.json`**, the 20 synthetic Korean call scenarios with gold
   `flags` / `case_number` (copied from the original kit's
   `data/scenarios_ko.json`).
@@ -54,14 +62,14 @@ npm run test:ui     # 25/25
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 152
+ℹ tests 168
 ℹ suites 0
-ℹ pass 152
+ℹ pass 168
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **152/152 tests** including v3, v4, v5 language, and style tests (flags + case numbers
+i.e. **168/168 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.

@@ -111,7 +111,7 @@ test('footer new video and language, home calendar wording',()=>{
  const video=[...doc.querySelectorAll('footer a')].find(a=>a.href.includes('youtu.be'));
  assert.equal(video.href,'https://youtu.be/-jNbugLmcTg');
  assert.equal(video.textContent,'데모 영상');
- assert.match(doc.querySelector('footer').textContent,/이 기기 안에서만 해요/);assert.doesNotMatch(doc.querySelector('footer').textContent,/Lambda|DynamoDB|AI API/);
+ assert.match(doc.querySelector('footer').textContent,/이 기기 안에서만 동작/);assert.doesNotMatch(doc.querySelector('footer').textContent,/Lambda|DynamoDB|AI API/);
  assert.match(doc.querySelector('[data-screen="home"]').textContent,/캘린더 알림을 추가/);
  assert.doesNotMatch(indexHtml,/aMek_Z4GWnI|We will remind you/);
  d.window.close();});
