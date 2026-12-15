@@ -74,3 +74,19 @@ for (const sc of scenarios) {
     assert.ok(followUpScript(r, { callDate: sc.call_date, today: '2027-01-20' }).length > 0);
   });
 }
+test('B2 주제어 없는 한 문장 약속', () => {
+  const r = extract([{ text: '내일까지 해 드리겠습니다.' }], { callDate: '2027-01-04' });
+  assert.equal(r.promises.length, 1);
+  assert.equal(r.promises[0].what, 'promise');
+  assert.equal(r.promises[0].due, '2027-01-05');
+  assert.deepEqual(r.flags, ['NO_CASE_NUMBER']);
+  const v = extract([{ text: '최대한 빨리 처리해 드리겠습니다.' }], { callDate: '2027-01-04' });
+  assert.ok(v.flags.includes('NO_DEADLINE'));
+});
+test('G4 Google Calendar URL', async () => {
+  const { googleCalendarUrl } = await import('./engine.mjs');
+  const url = googleCalendarUrl({ what: 'refund', due: '2027-01-06', quote: '환불해 드리겠습니다' }, { caseNumber: 'MP-0104-1207' });
+  assert.match(url, /^https:\/\/calendar\.google\.com\/calendar\/render\?/);
+  assert.match(url, /20270107T090000/);
+  assert.equal(googleCalendarUrl({ what: 'refund', due: null }), null);
+});

@@ -23,6 +23,7 @@ function runScenarioInUi(id) {
     runScripts: 'dangerously',
   });
   const { document } = dom.window;
+  document.getElementById('tab-demo').click();
   const sel = document.getElementById('scenario');
   assert.equal(sel.options.length, 20, 'demo scenario dropdown should list 20 scenarios');
   sel.value = id;
@@ -56,5 +57,26 @@ test('UI: demo dropdown labels have no undefined', () => {
   const labels = [...dom.window.document.getElementById('scenario').options].map(o => o.textContent);
   assert.equal(labels.length, 20);
   for (const label of labels) assert.doesNotMatch(label, /undefined/);
+  dom.window.close();
+});
+
+test('UI: Quick receipt is first tab, one sentence makes receipt + hangup card + Google Calendar', () => {
+  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
+  const { document } = dom.window;
+  const tabs = [...document.querySelectorAll('.tabs button')].map(b => b.id);
+  assert.equal(tabs[0], 'tab-quick');
+  assert.equal(document.querySelectorAll('#quick-examples button').length, 3);
+  document.getElementById('quick-promise').value = '내일까지 해 드리겠습니다.';
+  document.getElementById('calldate').value = '2027-01-04';
+  document.getElementById('run').click();
+  const result = document.getElementById('result').textContent;
+  assert.match(result, /NO_CASE_NUMBER/);
+  assert.doesNotMatch(result, /NO_DEADLINE/);
+  assert.match(document.getElementById('hangup').textContent, /접수번호와 처리 예정일/);
+  assert.match(document.getElementById('google-cal').href, /calendar\.google\.com\/calendar\/render/);
+  // vague example flags NO_DEADLINE and disables calendar
+  document.querySelectorAll('#quick-examples button')[2].click();
+  assert.match(document.getElementById('result').textContent, /NO_DEADLINE/);
+  assert.equal(document.getElementById('google-cal').getAttribute('aria-disabled'), 'true');
   dom.window.close();
 });

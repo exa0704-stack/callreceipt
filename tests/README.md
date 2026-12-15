@@ -31,8 +31,8 @@ npm test      # unit + UI
 Or separately:
 
 ```sh
-npm run test:unit   # 25/25
-npm run test:ui     # 21/21
+npm run test:unit   # 27/27
+npm run test:ui     # 22/22
 ```
 
 ## Expected output
@@ -49,5 +49,5 @@ npm run test:ui     # 21/21
 ℹ todo 0
 ```
 
-i.e. **25/25 unit tests** and **21/21 UI tests** (flags + case numbers
+i.e. **27/27 unit tests** and **22/22 UI tests** (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.
