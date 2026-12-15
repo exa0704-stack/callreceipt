@@ -77,12 +77,12 @@ does not keep showing an old version.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~108 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~129 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
 
-The only network call the page itself makes is the optional share action.
+Apart from optional on-device model downloads described below, the only network call the page itself makes is the optional share action. No server AI is used, and no paid AI API is called.
 A single AWS Lambda function behind a Lambda Function URL (no API Gateway)
 whitelists and truncates the receipt fields, caps payloads at 16 KB, and
 stores the receipt in Amazon DynamoDB (provisioned 5 RCU / 5 WCU) under a
@@ -94,7 +94,44 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **152/152**, including v3, v4, and v5 screen, language separation, English message, and style tests (see Tests below).
+passes **168/168**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+
+## On-device AI (v6)
+
+AI only suggests. Rules decide. Every AI answer must point at a numbered
+sentence from the original text, and the rule engine recomputes the date,
+business days, flags, and case number from that sentence before anything
+can join a receipt. An invented index, an unknown topic, an extra date
+field, broken JSON, or a timeout leaves the rule-based receipt unchanged.
+Suggestions that pass the gate are labelled as AI suggestions and join
+only after the user taps confirm.
+
+- **Translation and language detection (AI-1).** Where Chrome provides
+  the built-in Translator and Language Detector APIs (desktop Chrome),
+  original quotes and the follow-up script can be translated on this
+  device, and pasted text language is detected. Where the APIs are
+  absent, for example on phones and in Safari, those buttons do not
+  appear at all.
+- **Promise sentence search (AI-2).** Where Chrome provides the Prompt
+  API with Gemini Nano, a weak rule result (no promise, an "other" topic,
+  or a long conversation) offers a search-again button. The model sees
+  numbered sentences and replies with sentence numbers as JSON. If
+  Korean input is unavailable, sentences are translated on this device
+  first and the model still answers by number, so quotes stay in the
+  original Korean. The model downloads only after the user taps.
+- **Recording transcription (AI-3, experimental).** A recording file can
+  be transcribed with Whisper (onnx-community/whisper-base) through
+  Transformers.js in a Web Worker, using WebGPU where available and
+  WASM otherwise. The model file downloads once from Hugging Face. The
+  audio is decoded and transcribed on this device and is never uploaded.
+  The transcript is shown as editable text first, with a warning to
+  check dates and numbers, and failure falls back to typing or the
+  three taps.
+
+Support depends on the browser and device. Without any of these models,
+the four-tap, paste, demo, and rule extraction flows work exactly as
+before, at $0. Model files are not hosted on Amplify, so model downloads
+do not consume hosting credits.
 
 ## Run it
 
@@ -114,7 +151,7 @@ npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **152/152** in total.
+test suite passes **168/168** in total.
 
 ## Deploy with Amplify
 
