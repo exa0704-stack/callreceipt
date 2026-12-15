@@ -77,7 +77,7 @@ for (const sc of scenarios) {
 test('B2 주제어 없는 한 문장 약속', () => {
   const r = extract([{ text: '내일까지 해 드리겠습니다.' }], { callDate: '2027-01-04' });
   assert.equal(r.promises.length, 1);
-  assert.equal(r.promises[0].what, 'promise');
+  assert.equal(r.promises[0].what, 'other');
   assert.equal(r.promises[0].due, '2027-01-05');
   assert.deepEqual(r.flags, ['NO_CASE_NUMBER']);
   const v = extract([{ text: '최대한 빨리 처리해 드리겠습니다.' }], { callDate: '2027-01-04' });

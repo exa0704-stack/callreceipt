@@ -42,14 +42,14 @@ npm run test:ui     # 24/24
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 53
+ℹ tests 96
 ℹ suites 0
-ℹ pass 53
+ℹ pass 96
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **29/29 unit tests** and **24/24 UI tests** (flags + case numbers
+i.e. **96/96 tests** including v3.test.mjs (WP1 dates, SMS S1–S9, 3-tap, timeline, compatibility, UI) (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.
