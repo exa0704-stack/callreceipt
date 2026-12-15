@@ -63,14 +63,14 @@ Resources:
   InvocationAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmDescription: CallReceipt share function >5000 invocations/day
+      AlarmDescription: CallReceipt share function >5000 invocations/hour
       AlarmActions: [!Ref AlertTopic]
       OKActions: [!Ref AlertTopic]
       Namespace: AWS/Lambda
       MetricName: Invocations
       Dimensions: [{ Name: FunctionName, Value: !Ref ShareFunction }]
       Statistic: Sum
-      Period: 86400
+      Period: 3600
       EvaluationPeriods: 1
       Threshold: 5000
       ComparisonOperator: GreaterThanThreshold
