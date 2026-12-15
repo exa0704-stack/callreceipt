@@ -132,3 +132,23 @@ test('UI G2: 구 공유 링크(calls 없음) 렌더 + 재통화 추가 가능', 
   assert.match(document.getElementById('result').textContent, /PROMISE_CHANGED/);
   dom.window.close();
 });
+
+test('UI: 3탭 영수증에 null 인용구 없음 (타임라인 포함)', () => {
+  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
+  const { document } = dom.window;
+  document.querySelector('#quick-wanted-row button[data-wanted="tomorrow"]').click();
+  document.querySelector('#tap-when button[data-when="tomorrow"]').click();
+  let result = document.getElementById('result').textContent;
+  assert.match(result, /They promised/);
+  assert.doesNotMatch(result, /null|“”/);
+  assert.doesNotMatch(document.getElementById('followup').textContent, /null/);
+  document.getElementById('followup-call-btn').click();
+  document.getElementById('followup-date').value = '2026-12-22';
+  document.getElementById('followup-sentence').value = '그 다음 주 월요일로 연기하겠습니다.';
+  document.getElementById('followup-add').click();
+  result = document.getElementById('result').textContent;
+  assert.match(result, /TIMELINE/);
+  assert.doesNotMatch(result, /null|“”/);
+  assert.doesNotMatch(document.getElementById('followup').textContent, /null/);
+  dom.window.close();
+});

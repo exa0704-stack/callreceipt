@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, addFollowUpCall, normalizeReceipt } from './engine.mjs';
+import { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, addFollowUpCall, normalizeReceipt, makeTapReceipt } from './engine.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const scenarios = JSON.parse(readFileSync(join(here, 'scenarios_ko.json'), 'utf8'));
@@ -131,4 +131,13 @@ test('G2 구 공유 형식: calls 없는 영수증도 정규화·재통화 가�
   assert.throws(() => addFollowUpCall(old, { callDate: '', sentence: '연기하겠습니다.' }));
   const refusedOld = { ...old, flags: ['REFUSED', 'NO_CASE_NUMBER'] };
   assert.deepEqual(normalizeReceipt(refusedOld, old.callDate).flags, ['REFUSED', 'NO_CASE_NUMBER']);
+});
+
+test('3탭 영수증(quote null): 요약과 스크립트에 null 없음', () => {
+  let r = makeTapReceipt({ what: 'refund', due: '2026-12-16', wantedBy: '2026-12-16', callDate: '2026-12-15' });
+  assert.equal(r.promises[0].quote, null);
+  assert.doesNotMatch(followUpScript(r, { callDate: '2026-12-15', today: '2026-12-20' }), /null/);
+  r = addFollowUpCall(r, { callDate: '2026-12-22', sentence: '그 다음 주 월요일로 연기하겠습니다.' });
+  assert.doesNotMatch(englishSummary(r).join('\n'), /null/);
+  assert.doesNotMatch(followUpScript(r, { callDate: '2026-12-15', today: '2026-12-23' }), /null/);
 });
