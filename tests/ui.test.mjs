@@ -80,3 +80,55 @@ test('UI: Quick receipt is first tab, one sentence makes receipt + hangup card +
   assert.equal(document.getElementById('google-cal').getAttribute('aria-disabled'), 'true');
   dom.window.close();
 });
+
+test('UI G2: 재통화 추가 -> 타임라인 Call 1/2 + PROMISE_CHANGED + 스크립트', () => {
+  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
+  const { document } = dom.window;
+  document.getElementById('quick-promise').value = '다음 주 화요일까지 환불 처리해드리겠습니다.';
+  document.getElementById('calldate').value = '2026-12-15';
+  document.getElementById('run').click();
+  assert.doesNotMatch(document.getElementById('result').textContent, /TIMELINE/);
+  document.getElementById('followup-call-btn').click();
+  assert.equal(document.getElementById('followup-form').hidden, false);
+  document.getElementById('followup-date').value = '2026-12-22';
+  document.getElementById('followup-sentence').value = '그 다음 주 월요일로 연기하겠습니다.';
+  document.getElementById('followup-add').click();
+  const result = document.getElementById('result').textContent;
+  assert.match(result, /TIMELINE/);
+  assert.match(result, /Call 1 · 2026-12-15/);
+  assert.match(result, /Call 2 · 2026-12-22/);
+  assert.match(result, /PROMISE_CHANGED/);
+  assert.match(document.getElementById('followup').textContent, /2026-12-15 통화에서는/);
+  assert.match(document.getElementById('followup').textContent, /2026-12-22 통화에서는/);
+  assert.equal(document.getElementById('followup-form').hidden, true);
+  dom.window.close();
+});
+
+test('UI G2: 구 공유 링크(calls 없음) 렌더 + 재통화 추가 가능', async () => {
+  const oldReceipt = {
+    callDate: '2026-12-15', caseNumber: null, requests: [],
+    promises: [{ what: 'refund', due: '2026-12-22', dueFrom: null, conditional: false, status: 'final', quote: '다음 주 화요일까지 환불 처리해드리겠습니다.' }],
+    flags: ['NO_CASE_NUMBER'],
+  };
+  const dom = new JSDOM(indexHtml, {
+    url: 'https://callreceipt.example/?r=oldsharelink123456',
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      window.fetch = () => Promise.resolve({
+        ok: true,
+        json: async () => ({ receipt: oldReceipt, expiresAt: 1799882070 }),
+      });
+    },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  const { document } = dom.window;
+  assert.match(document.getElementById('result').textContent, /Shared receipt/);
+  assert.match(document.getElementById('result').textContent, /다음 주 화요일까지 환불/);
+  document.getElementById('followup-call-btn').click();
+  document.getElementById('followup-date').value = '2026-12-23';
+  document.getElementById('followup-sentence').value = '다음 주 월요일로 연기하겠습니다.';
+  document.getElementById('followup-add').click();
+  assert.match(document.getElementById('result').textContent, /Call 2 · 2026-12-23/);
+  assert.match(document.getElementById('result').textContent, /PROMISE_CHANGED/);
+  dom.window.close();
+});

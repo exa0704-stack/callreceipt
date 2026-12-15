@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript } from './engine.mjs';
+import { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, addFollowUpCall, normalizeReceipt } from './engine.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const scenarios = JSON.parse(readFileSync(join(here, 'scenarios_ko.json'), 'utf8'));
@@ -89,4 +89,46 @@ test('G4 Google Calendar URL', async () => {
   assert.match(url, /^https:\/\/calendar\.google\.com\/calendar\/render\?/);
   assert.match(url, /20270107T090000/);
   assert.equal(googleCalendarUrl({ what: 'refund', due: null }), null);
+});
+
+test('G2 재통화: 통화 간 약속 변경 + 타임라인 + 스크립트 인용', () => {
+  const first = extract([{ text: '다음 주 화요일까지 환불 처리해드리겠습니다.' }], { callDate: '2026-12-15' });
+  assert.equal(first.promises[0].due, '2026-12-22');
+  assert.equal(first.calls.length, 1);
+  const r = addFollowUpCall(first, { callDate: '2026-12-22', sentence: '그 다음 주 월요일로 연기하겠습니다.' });
+  // topic-less follow-up inherits refund, so the change is judged across calls
+  assert.deepEqual(r.flags, ['PROMISE_CHANGED', 'NO_CASE_NUMBER']);
+  assert.equal(r.calls.length, 2);
+  assert.deepEqual(r.calls.map((c) => c.callDate), ['2026-12-15', '2026-12-22']);
+  assert.equal(r.promises[0].status, 'superseded');
+  assert.equal(r.promises[0].callIndex, 1);
+  assert.equal(r.promises[1].status, 'final');
+  assert.equal(r.promises[1].what, 'refund');
+  assert.equal(r.promises[1].callIndex, 2);
+  assert.equal(r.promises[1].due, '2027-01-04');
+  const script = followUpScript(r, { callDate: '2026-12-15', today: '2027-01-05' });
+  assert.match(script, /2026-12-15 통화에서는 "다음 주 화요일까지 환불 처리해드리겠습니다\."라고 안내받았습니다\./);
+  assert.match(script, /2026-12-22 통화에서는 "그 다음 주 월요일로 연기하겠습니다\."라고 다시 안내받았습니다\./);
+  assert.match(englishSummary(r).join('\n'), /Call 2 \(2026-12-22\)/);
+  // original receipt is not mutated
+  assert.equal(first.calls.length, 1);
+  assert.equal(first.promises.length, 1);
+});
+test('G2 구 공유 형식: calls 없는 영수증도 정규화·재통화 가능', () => {
+  const old = {
+    callDate: '2026-12-15', caseNumber: null, requests: [],
+    promises: [{ what: 'refund', due: '2026-12-22', dueFrom: null, conditional: false, status: 'final', quote: '다음 주 화요일까지 환불 처리해드리겠습니다.' }],
+    flags: ['NO_CASE_NUMBER'],
+  };
+  const n = normalizeReceipt(old, old.callDate);
+  assert.equal(n.calls.length, 1);
+  assert.equal(n.calls[0].callDate, '2026-12-15');
+  assert.equal(n.promises[0].callIndex, 1);
+  assert.deepEqual(n.flags, ['NO_CASE_NUMBER']);
+  const r = addFollowUpCall(old, { callDate: '2026-12-23', sentence: '다음 주 월요일로 연기하겠습니다.' });
+  assert.equal(r.calls.length, 2);
+  assert.ok(r.flags.includes('PROMISE_CHANGED'), JSON.stringify(r.flags));
+  assert.throws(() => addFollowUpCall(old, { callDate: '', sentence: '연기하겠습니다.' }));
+  const refusedOld = { ...old, flags: ['REFUSED', 'NO_CASE_NUMBER'] };
+  assert.deepEqual(normalizeReceipt(refusedOld, old.callDate).flags, ['REFUSED', 'NO_CASE_NUMBER']);
 });
