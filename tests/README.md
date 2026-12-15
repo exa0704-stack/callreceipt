@@ -3,19 +3,31 @@
 Reproducible tests for the shipped single-page app in [`../index.html`](../index.html).
 They test the code that is actually deployed, nothing here copies the engine:
 
-- **`extract.test.mjs`** (29 tests), unit tests. `engine.mjs` slices the inline
+- **`extract.test.mjs`** (30 tests), unit tests. `engine.mjs` slices the inline
   `<script>` in `../index.html` at the `const SCENARIOS` marker and evaluates only
   the DOM-free engine part before it (`extract`, `parseDeadline`,
   `addBusinessDays`, `normalizeCaseNumber`, `englishSummary`, `followUpScript`).
   3 unit cases (business days, deadline parsing, case-number normalization) +
   the 20 gold scenarios, checking flags and case number.
-- **`ui.test.mjs`** (24 tests), end-to-end through the real UI. Loads
-  `../index.html` in [jsdom](https://github.com/jsdom/jsdom), selects each demo
-  scenario, clicks **“Make my receipt”**, and reads the flags and case number
-  back out of the rendered receipt, plus quick-receipt and follow-up-call
-  (timeline / old-share-link) tests. No network: except for the mocked
+- **`ui.test.mjs`** (25 tests), end-to-end through the v5 screens. Loads
+  `../index.html` in [jsdom](https://github.com/jsdom/jsdom), opens each demo
+  example, and reads the flags and case number back out of the rendered
+  receipt, plus one-sentence and follow-up-call (timeline / old-share-link)
+  tests. No network: except for the mocked
   old-share-link test, the page is loaded without a `?r=` share id, so the
   optional share-link fetch never fires.
+- **`v3.test.mjs`** (43 tests), dates, pasted messages, tap receipts,
+  follow-up calls, compatibility, and the same flows through the screens.
+- **`v4.test.mjs`** (34 tests), English messages, one question per screen,
+  fresh-visitor regressions, and language switching.
+- **`style.test.mjs`** (6 tests), no dash, ellipsis, arrow, or banned
+  marketing words in the app and docs.
+- **`lang.test.mjs`** (14 tests), v5 language separation. Dictionary keys
+  match, Korean values carry no English words outside the allow list,
+  English values carry no Hangul, every screen is audited in both
+  languages (visible text, placeholders, aria labels, title, meta),
+  original text is labelled, the legacy screen and lookbehind regex are
+  gone from the source, and the cache header config is present.
 - **`scenarios_ko.json`**, the 20 synthetic Korean call scenarios with gold
   `flags` / `case_number` (copied from the original kit's
   `data/scenarios_ko.json`).
@@ -33,8 +45,8 @@ npm test      # unit + UI
 Or separately:
 
 ```sh
-npm run test:unit   # 29/29
-npm run test:ui     # 24/24
+npm run test:unit   # 30/30
+npm run test:ui     # 25/25
 ```
 
 ## Expected output
@@ -42,14 +54,14 @@ npm run test:ui     # 24/24
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 125
+ℹ tests 152
 ℹ suites 0
-ℹ pass 125
+ℹ pass 152
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **125/125 tests** including v3, v4, and style tests (flags + case numbers
+i.e. **152/152 tests** including v3, v4, v5 language, and style tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.

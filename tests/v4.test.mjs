@@ -13,8 +13,7 @@ for(const [txt,due] of [['by tomorrow','2026-12-16'],['today','2026-12-15'],['De
  test('English deadline '+txt,()=>assert.equal(parseDeadline(txt,C).due,due));
 test('English vague promise flagged',()=>{const r=extract([{text:'We will process your refund as soon as possible.'}],{callDate:C});assert.ok(r.flags.includes('NO_DEADLINE'));assert.equal(r.promises[0].what,'refund');});
 function dom(url='https://x.example/?lang=en'){return new JSDOM(indexHtml,{url,runScripts:'dangerously'});}
-test('i18n keys match',()=>{const d=dom();const src=indexHtml;const ko=src.match(/ko:\{([\s\S]*?)\},\nen:/)[1];const en=src.match(/en:\{([\s\S]*?)\}\};/)[1];
- const keys=s=>[...s.matchAll(/(\w+):/g)].map(m=>m[1]).sort();assert.deepEqual(keys(ko),keys(en));d.window.close();});
+test('i18n keys match',()=>{const m=indexHtml.match(/const I18N=(\{[\s\S]*?\});\n/);const dict=JSON.parse(m[1]);assert.deepEqual(Object.keys(dict.ko).sort(),Object.keys(dict.en).sort());});
 test('lang param ko',()=>{const d=dom('https://x.example/?lang=ko');assert.equal(d.window.document.documentElement.lang,'ko');assert.match(d.window.document.body.textContent,/방금 고객센터/);d.window.close();});
 test('lang toggle en to ko',()=>{const d=dom();d.window.document.querySelector('[data-lang="ko"]').click();assert.match(d.window.document.querySelector('[data-screen="home"]').textContent,/방금 통화했어요/);d.window.close();});
 test('home controls <=8 and no receipt actions visible',()=>{const d=dom();const home=d.window.document.querySelector('[data-screen="home"]');
@@ -26,7 +25,7 @@ test('four taps to receipt',()=>{const d=dom();const doc=d.window.document;doc.q
  assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'),true);assert.match(doc.getElementById('v4-status').textContent,/Refund/);d.window.close();});
 test('hash back screen',async()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="q1"]').click();assert.equal(d.window.location.hash,'#q1');
  d.window.history.back();await new Promise(r=>setTimeout(r,600));assert.equal(doc.querySelector('[data-screen="home"]').classList.contains('on'),true);d.window.close();});
-test('360 overflow guard css',()=>{assert.match(indexHtml,/overflow-x:hidden/);assert.match(indexHtml,/#v4\{max-width:480px/);assert.match(indexHtml,/box-sizing:border-box/);});
+test('360 overflow guard css',()=>{assert.match(indexHtml,/overflow-x:hidden/);assert.match(indexHtml,/#app\{max-width:480px/);assert.match(indexHtml,/box-sizing:border-box/);});
 test('buttons min 44 css',()=>assert.match(indexHtml,/button\{[^}]*min-height:44px/));
 test('english sms through shell',()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="sms"]').click();doc.getElementById('v4-sms').value=EN[0][0];doc.getElementById('v4-sms-go').click();
  assert.match(doc.getElementById('v4-result').textContent,/CS-20418/);d.window.close();});
@@ -38,9 +37,9 @@ test('fresh visitor: no saved receipt, no prefill, no receipt yet',()=>{
  const d=dom();const doc=d.window.document;
  assert.equal(doc.getElementById('v4-count').textContent,'0');
  assert.equal(d.window.localStorage.getItem('cr-receipts'),null);
- assert.equal(doc.getElementById('quick-promise').value,'');
+ assert.equal(doc.getElementById('quick-promise'),null);assert.equal(doc.getElementById('v4-sentence').value,'');
  assert.equal(doc.getElementById('v4-sms').value,'');
- assert.doesNotMatch(doc.getElementById('result').textContent,/CALL RECEIPT|다음 주 화요일/);
+ assert.doesNotMatch(doc.getElementById('v4-result').textContent,/CALL RECEIPT|다음 주 화요일/);
  assert.equal(doc.getElementById('v4-result').textContent.trim(),'');
  d.window.close();});
 test('fresh visitor English text: only the pasted promise, quote is one line',()=>{
@@ -112,7 +111,7 @@ test('footer new video and language, home calendar wording',()=>{
  const video=[...doc.querySelectorAll('footer a')].find(a=>a.href.includes('youtu.be'));
  assert.equal(video.href,'https://youtu.be/-jNbugLmcTg');
  assert.equal(video.textContent,'데모 영상');
- assert.match(doc.querySelector('footer').textContent,/기기 안에서 읽어요/);
+ assert.match(doc.querySelector('footer').textContent,/이 기기 안에서만 해요/);assert.doesNotMatch(doc.querySelector('footer').textContent,/Lambda|DynamoDB|AI API/);
  assert.match(doc.querySelector('[data-screen="home"]').textContent,/캘린더 알림을 추가/);
  assert.doesNotMatch(indexHtml,/aMek_Z4GWnI|We will remind you/);
  d.window.close();});
@@ -138,7 +137,7 @@ test('language toggle re-renders the receipt card and footer',()=>{
  const out=doc.getElementById('v4-result').textContent;
  assert.match(out,/CALL RECEIPT/);assert.match(out,/No date asked for/);
  assert.doesNotMatch(out,/통화 영수증|원했던 날짜 없음/);
- assert.match(doc.querySelector('footer').textContent,/on your device/);
+ assert.match(doc.querySelector('footer').textContent,/on this device/);
  d.window.close();});
 test('Korean shared link opens on the receipt screen',async()=>{
  const receipt={callDate:'2026-12-15',caseNumber:null,requests:[],

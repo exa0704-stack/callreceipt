@@ -1,10 +1,6 @@
-// End-to-end UI tests: load the shipped ../index.html in jsdom, drive it
-// exactly like a user (pick a demo scenario -> press "Make my receipt"),
-// then read the flags and case number back out of the rendered receipt and
-// compare them with the gold values in scenarios_ko.json. 20 scenarios.
-//
-// No network: the page is loaded without a ?r= share id, so the optional
-// share-link fetch never fires, and jsdom does not load external resources.
+// End-to-end UI tests through the v5 screens: demo example flow for the
+// 20 gold scenarios, plus one-sentence, follow-up timeline, old share
+// link, and no-null-quote checks. No legacy screen is involved.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,23 +13,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const scenarios = JSON.parse(readFileSync(join(here, 'scenarios_ko.json'), 'utf8'));
 assert.equal(scenarios.length, 20, 'expected 20 gold scenarios');
 
+function makeDom(url='https://callreceipt.example/?lang=en', opts={}) {
+  return new JSDOM(indexHtml, { url, runScripts: 'dangerously', ...opts });
+}
 function runScenarioInUi(id) {
-  const dom = new JSDOM(indexHtml, {
-    url: 'https://callreceipt.example/',
-    runScripts: 'dangerously',
-  });
+  const dom = makeDom();
   const { document } = dom.window;
-  document.getElementById('tab-demo').click();
-  const sel = document.getElementById('scenario');
+  document.querySelector('[data-go="demo"]').click();
+  const sel = document.getElementById('v4-scenario');
   assert.equal(sel.options.length, 20, 'demo scenario dropdown should list 20 scenarios');
   sel.value = id;
-  sel.dispatchEvent(new dom.window.Event('change'));
-  document.getElementById('run').click();
-
-  const result = document.getElementById('result');
-  // Flags render as plain sentences. The code stays in a data attribute
-  // for tests and must not be visible text. A clean receipt renders a
-  // single `.flag.ok` box saying "No mismatch." instead.
+  document.getElementById('v4-demo-go').click();
+  const result = document.getElementById('v4-result');
   const flags = [...result.querySelectorAll('.flag:not(.ok)')].map((b) => b.dataset.flag);
   assert.doesNotMatch(result.textContent, /NO_DEADLINE|CONDITIONAL|PROMISE_CHANGED|DEADLINE_MISMATCH|REFUSED|NO_CASE_NUMBER/);
   if (flags.length === 0) {
@@ -54,55 +45,63 @@ for (const sc of scenarios) {
   });
 }
 
-test('UI: demo dropdown labels have no undefined', () => {
-  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
-  const labels = [...dom.window.document.getElementById('scenario').options].map(o => o.textContent);
-  assert.equal(labels.length, 20);
-  for (const label of labels) assert.doesNotMatch(label, /undefined/);
-  dom.window.close();
+test('UI: demo dropdown labels have no undefined in either language', () => {
+  for (const lang of ['en', 'ko']) {
+    const dom = makeDom(`https://callreceipt.example/?lang=${lang}`);
+    const labels = [...dom.window.document.getElementById('v4-scenario').options].map(o => o.textContent);
+    assert.equal(labels.length, 20);
+    for (const label of labels) assert.doesNotMatch(label, /undefined/);
+    dom.window.close();
+  }
 });
 
-test('UI: Quick receipt is first tab, one sentence makes receipt + hangup card + Google Calendar', () => {
-  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
+test('UI: one sentence makes receipt + hangup guidance + Google Calendar', () => {
+  const opened = [];
+  const dom = makeDom('https://callreceipt.example/?lang=en#evidence', {
+    beforeParse(window) { window.open = (url) => { opened.push(url); return null; }; },
+  });
   const { document } = dom.window;
-  const tabs = [...document.querySelectorAll('.tabs button')].map(b => b.id);
-  assert.equal(tabs[0], 'tab-quick');
-  assert.equal(document.querySelectorAll('#quick-examples button').length, 3);
-  document.getElementById('quick-promise').value = '내일까지 해 드리겠습니다.';
-  document.getElementById('calldate').value = '2027-01-04';
-  document.getElementById('run').click();
-  const result = document.getElementById('result').textContent;
+  document.getElementById('v4-sentence').value = '내일까지 해 드리겠습니다.';
+  document.getElementById('v4-followup-date').value = '2027-01-04';
+  document.getElementById('v4-sentence-go').click();
+  const result = document.getElementById('v4-result').textContent;
   assert.match(result, /No case number yet/);
   assert.doesNotMatch(result, /No date was promised/);
-  assert.match(document.getElementById('hangup').textContent, /접수번호와 처리 예정일/);
-  assert.match(document.getElementById('google-cal').href, /calendar\.google\.com\/calendar\/render/);
-  // vague example flags NO_DEADLINE and disables calendar
-  document.querySelectorAll('#quick-examples button')[2].click();
-  assert.match(document.getElementById('result').textContent, /No date was promised/);
-  assert.equal(document.getElementById('google-cal').getAttribute('aria-disabled'), 'true');
+  assert.match(result, /Call back now and ask for the case number/);
+  document.querySelector('[data-go="more"]').click();
+  document.getElementById('v4-google').click();
+  assert.match(opened[0], /calendar\.google\.com\/calendar\/render/);
   dom.window.close();
+  // vague sentence flags NO_DEADLINE and calendar says there is no date
+  const dom2 = makeDom('https://callreceipt.example/?lang=en#evidence');
+  const d2 = dom2.window.document;
+  d2.getElementById('v4-sentence').value = '최대한 빨리 처리해 드리겠습니다.';
+  d2.getElementById('v4-followup-date').value = '2027-01-04';
+  d2.getElementById('v4-sentence-go').click();
+  assert.match(d2.getElementById('v4-result').textContent, /No date was promised/);
+  d2.getElementById('v4-remind').click();
+  assert.match(d2.getElementById('receipt-out').textContent, /no dated promise/i);
+  dom2.window.close();
 });
 
-test('UI G2: 재통화 추가 -> 타임라인 Call 1/2 + PROMISE_CHANGED + 스크립트', () => {
-  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
+test('UI G2: 재통화 추가, 타임라인 Call 1/2 + PROMISE_CHANGED + 스크립트', () => {
+  const dom = makeDom('https://callreceipt.example/?lang=en#evidence');
   const { document } = dom.window;
-  document.getElementById('quick-promise').value = '다음 주 화요일까지 환불 처리해드리겠습니다.';
-  document.getElementById('calldate').value = '2026-12-15';
-  document.getElementById('run').click();
-  assert.doesNotMatch(document.getElementById('result').textContent, /TIMELINE/);
-  document.getElementById('followup-call-btn').click();
-  assert.equal(document.getElementById('followup-form').hidden, false);
-  document.getElementById('followup-date').value = '2026-12-22';
-  document.getElementById('followup-sentence').value = '그 다음 주 월요일로 연기하겠습니다.';
-  document.getElementById('followup-add').click();
-  const result = document.getElementById('result').textContent;
+  document.getElementById('v4-sentence').value = '다음 주 화요일까지 환불 처리해드리겠습니다.';
+  document.getElementById('v4-followup-date').value = '2026-12-15';
+  document.getElementById('v4-sentence-go').click();
+  assert.doesNotMatch(document.getElementById('v4-result').textContent, /TIMELINE/);
+  document.querySelector('[data-go="evidence"]').click();
+  document.getElementById('v4-sentence').value = '그 다음 주 월요일로 연기하겠습니다.';
+  document.getElementById('v4-followup-date').value = '2026-12-22';
+  document.getElementById('v4-sentence-go').click();
+  const result = document.getElementById('v4-result').textContent;
   assert.match(result, /TIMELINE/);
   assert.match(result, /Call 1 · 2026-12-15/);
   assert.match(result, /Call 2 · 2026-12-22/);
   assert.match(result, /The promise changed/);
-  assert.match(document.getElementById('followup').textContent, /2026-12-15 통화에서는/);
-  assert.match(document.getElementById('followup').textContent, /2026-12-22 통화에서는/);
-  assert.equal(document.getElementById('followup-form').hidden, true);
+  assert.match(document.getElementById('script-preview').textContent, /2026-12-15 통화에서는/);
+  assert.match(document.getElementById('script-preview').textContent, /2026-12-22 통화에서는/);
   dom.window.close();
 });
 
@@ -112,9 +111,7 @@ test('UI G2: 구 공유 링크(calls 없음) 렌더 + 재통화 추가 가능', 
     promises: [{ what: 'refund', due: '2026-12-22', dueFrom: null, conditional: false, status: 'final', quote: '다음 주 화요일까지 환불 처리해드리겠습니다.' }],
     flags: ['NO_CASE_NUMBER'],
   };
-  const dom = new JSDOM(indexHtml, {
-    url: 'https://callreceipt.example/?r=oldsharelink123456',
-    runScripts: 'dangerously',
+  const dom = makeDom('https://callreceipt.example/?lang=en&r=oldsharelink123456', {
     beforeParse(window) {
       window.fetch = () => Promise.resolve({
         ok: true,
@@ -122,35 +119,41 @@ test('UI G2: 구 공유 링크(calls 없음) 렌더 + 재통화 추가 가능', 
       });
     },
   });
-  await new Promise((resolve) => setTimeout(resolve, 30));
+  await new Promise((resolve) => setTimeout(resolve, 50));
   const { document } = dom.window;
-  assert.match(document.getElementById('result').textContent, /Shared receipt/);
-  assert.match(document.getElementById('result').textContent, /다음 주 화요일까지 환불/);
-  document.getElementById('followup-call-btn').click();
-  document.getElementById('followup-date').value = '2026-12-23';
-  document.getElementById('followup-sentence').value = '다음 주 월요일로 연기하겠습니다.';
-  document.getElementById('followup-add').click();
-  assert.match(document.getElementById('result').textContent, /Call 2 · 2026-12-23/);
-  assert.match(document.getElementById('result').textContent, /The promise changed/);
+  assert.match(document.getElementById('v4-result').textContent, /Shared receipt/);
+  assert.match(document.getElementById('v4-result').textContent, /Original \(Korean\): “다음 주 화요일까지 환불/);
+  document.querySelector('[data-go="evidence"]').click();
+  document.getElementById('v4-sentence').value = '다음 주 월요일로 연기하겠습니다.';
+  document.getElementById('v4-followup-date').value = '2026-12-23';
+  document.getElementById('v4-sentence-go').click();
+  assert.match(document.getElementById('v4-result').textContent, /Call 2 · 2026-12-23/);
+  assert.match(document.getElementById('v4-result').textContent, /The promise changed/);
   dom.window.close();
 });
 
-test('UI: 3탭 영수증에 null 인용구 없음 (타임라인 포함)', () => {
-  const dom = new JSDOM(indexHtml, { url: 'https://callreceipt.example/', runScripts: 'dangerously' });
+test('UI: tap receipt has no null quote, timeline included', () => {
+  const dom = makeDom();
   const { document } = dom.window;
-  document.querySelector('#quick-wanted-row button[data-wanted="tomorrow"]').click();
-  document.querySelector('#tap-when button[data-when="tomorrow"]').click();
-  let result = document.getElementById('result').textContent;
+  document.querySelector('[data-go="q1"]').click();
+  document.querySelector('[data-v4what="refund"]').click();
+  document.querySelector('[data-v4when="tomorrow"]').click();
+  document.getElementById('v4-case-no').click();
+  document.getElementById('wanted-btn').click();
+  const wanted = new Date(); wanted.setDate(wanted.getDate() + 1);
+  document.getElementById('wanted-date').value = wanted.toLocaleDateString('en-CA');
+  document.getElementById('wanted-apply').click();
+  let result = document.getElementById('v4-result').textContent;
   assert.match(result, /They promised/);
   assert.doesNotMatch(result, /null|“”/);
-  assert.doesNotMatch(document.getElementById('followup').textContent, /null/);
-  document.getElementById('followup-call-btn').click();
-  document.getElementById('followup-date').value = '2026-12-22';
-  document.getElementById('followup-sentence').value = '그 다음 주 월요일로 연기하겠습니다.';
-  document.getElementById('followup-add').click();
-  result = document.getElementById('result').textContent;
+  assert.doesNotMatch(document.getElementById('script-preview').textContent, /null/);
+  document.querySelector('[data-go="evidence"]').click();
+  document.getElementById('v4-sentence').value = '그 다음 주 월요일로 연기하겠습니다.';
+  document.getElementById('v4-followup-date').value = '2026-12-22';
+  document.getElementById('v4-sentence-go').click();
+  result = document.getElementById('v4-result').textContent;
   assert.match(result, /TIMELINE/);
   assert.doesNotMatch(result, /null|“”/);
-  assert.doesNotMatch(document.getElementById('followup').textContent, /null/);
+  assert.doesNotMatch(document.getElementById('script-preview').textContent, /null/);
   dom.window.close();
 });
