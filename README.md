@@ -36,7 +36,7 @@ Built for the **AWS Amplify Your Ideas** hackathon
   `REFUSED`, `NO_CASE_NUMBER`. An English translation toggle renders the
   receipt summary in English.
 - **Add a follow-up call**. When they miss the date and you call again,
-  press **다시 통화했어요**, add the date and the one sentence they promised
+  add the date and the one sentence they promised
   this time, and the receipt becomes a timeline (Call 1, Call 2, ...). A date
   that moves between calls is flagged `PROMISE_CHANGED`, and the follow-up
   script quotes each call by date. Older shared receipts (created before
@@ -56,20 +56,28 @@ Built for the **AWS Amplify Your Ideas** hackathon
   date, the app tells you exactly what to ask for, in Korean, before you
   end the call.
 
-## Languages and screens (v4)
+## Languages and screens (v5)
 
 The home screen asks one question at a time. Four taps make the first
-receipt. Korean and English are separate. Use the language switch at the
-top, or add `?lang=ko` or `?lang=en` to the address. Korean text analysis
-is fully supported. English text analysis is basic. It covers common dates,
-case numbers, and promise wording in pasted messages.
+receipt. One screen shows one language. Korean and English each come
+from their own dictionary, including the title, placeholders, receipt
+card, and footer. The old mixed-language screen was deleted from the
+page, not hidden. Text a user pasted, and the Korean example calls,
+keep their original wording with an original-text label. On the English
+screen the example calls also show an English translation. Use the
+language switch at the top, or add `?lang=ko` or `?lang=en` to the
+address. Korean text analysis is fully supported. English text analysis
+is basic. It covers common dates, case numbers, and promise wording in
+pasted messages. The footer shows the build version and date, and
+`customHttp.yml` asks the host not to cache `index.html`, so a phone
+does not keep showing an old version.
 
 ## How it works
 
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~113 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~108 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -86,7 +94,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **138/138**, including v3 and v4 screen, language, English message, and style tests (see Tests below).
+passes **152/152**, including v3, v4, and v5 screen, language separation, English message, and style tests (see Tests below).
 
 ## Run it
 
@@ -106,7 +114,7 @@ npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **138/138** in total.
+test suite passes **152/152** in total.
 
 ## Deploy with Amplify
 
