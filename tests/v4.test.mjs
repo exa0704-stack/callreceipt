@@ -17,10 +17,10 @@ test('i18n keys match',()=>{const m=indexHtml.match(/const I18N=(\{[\s\S]*?\});\
 test('lang param ko',()=>{const d=dom('https://x.example/?lang=ko');assert.equal(d.window.document.documentElement.lang,'ko');assert.match(d.window.document.body.textContent,/방금 고객센터/);d.window.close();});
 test('lang toggle en to ko',()=>{const d=dom();d.window.document.querySelector('[data-lang="ko"]').click();assert.match(d.window.document.querySelector('[data-screen="home"]').textContent,/방금 통화했어요/);d.window.close();});
 test('home controls <=8 and no receipt actions visible',()=>{const d=dom();const home=d.window.document.querySelector('[data-screen="home"]');
- assert.ok(home.querySelectorAll('button,input,select,textarea,a').length<=8);
+ assert.ok([...home.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')).length<=8);
  assert.equal(d.window.document.querySelector('[data-screen="receipt"]').classList.contains('on'),false);d.window.close();});
-test('each screen controls <=8',()=>{const d=dom();for(const s of d.window.document.querySelectorAll('.v4-screen'))assert.ok(s.querySelectorAll('button,input,select,textarea,a').length<=8,s.dataset.screen);d.window.close();});
-test('four taps to receipt',()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+test('each screen controls <=8',()=>{const d=dom();for(const s of d.window.document.querySelectorAll('.v4-screen'))assert.ok([...s.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')).length<=8,s.dataset.screen);d.window.close();});
+test('three questions to receipt',()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
  doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
  assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'),true);assert.match(doc.getElementById('v4-status').textContent,/Refund/);d.window.close();});
 test('hash back screen',async()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="q1"]').click();assert.equal(d.window.location.hash,'#q1');

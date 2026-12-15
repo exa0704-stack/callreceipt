@@ -72,15 +72,15 @@ test('UI: one sentence makes receipt + hangup guidance + Google Calendar', () =>
   document.getElementById('v4-google').click();
   assert.match(opened[0], /calendar\.google\.com\/calendar\/render/);
   dom.window.close();
-  // vague sentence flags NO_DEADLINE and calendar says there is no date
-  const dom2 = makeDom('https://callreceipt.example/?lang=en#evidence');
+  // vague sentence flags NO_DEADLINE and calendar creates a follow-up reminder
+  const dom2 = makeDom('https://callreceipt.example/?lang=en#evidence',{beforeParse(window){window.URL.createObjectURL=()=>'blob:test';window.URL.revokeObjectURL=()=>{};}});
   const d2 = dom2.window.document;
   d2.getElementById('v4-sentence').value = '최대한 빨리 처리해 드리겠습니다.';
   d2.getElementById('v4-followup-date').value = '2027-01-04';
   d2.getElementById('v4-sentence-go').click();
   assert.match(d2.getElementById('v4-result').textContent, /No date was promised/);
   d2.getElementById('v4-remind').click();
-  assert.match(d2.getElementById('receipt-out').textContent, /no dated promise/i);
+  assert.match(d2.getElementById('receipt-out').textContent, /calendar file is ready/i);
   dom2.window.close();
 });
 

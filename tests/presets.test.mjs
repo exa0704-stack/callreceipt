@@ -1,0 +1,55 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';
+import {indexHtml,addBusinessDays,parseDeadline,makeTapReceipt,reminderPromise,promiseToIcs,receiptUid,addFollowUpCall} from './engine.mjs';
+const dom=(url='https://x.example/?lang=en',setup)=>new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:setup});
+test('presets counts and verified numbers only',()=>{
+ assert.equal((indexHtml.match(/\['[^']+','(?:card|bank|fintech|shop|telecom)'(?:,'[^']+')?\]/g)||[]).length,39);
+ for(const n of ['1599-4905','1-800-935-9935','1-800-227-4825'])assert.ok(indexHtml.includes(n),n);
+ assert.doesNotMatch(indexHtml,/카카오페이','fintech','\d|쿠팡','shop','\d|PayPal','fintech','\d/);
+});
+test('preset chip toggles into receipt',()=>{const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-preset="Chase"]').click();
+ assert.equal(doc.querySelector('[data-preset="Chase"]').getAttribute('aria-pressed'),'true');
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
+ assert.match(doc.getElementById('v4-result').textContent,/Chase/);d.window.close();});
+test('company does not carry to next receipt',()=>{const d=dom('https://x.example/?lang=en',w=>w.localStorage.setItem('cr-company','OldCo'));const doc=d.window.document;
+ const make=()=>{doc.querySelector('[data-screen="receipt"] [data-go="home"]')?.click();doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();};
+ doc.querySelector('[data-preset="Chase"]').click();make();
+ assert.match(doc.getElementById('v4-result').textContent,/Chase/);make();
+ assert.doesNotMatch(doc.getElementById('v4-result').textContent,/Chase|OldCo/);d.window.close();});
+test('call preset fills verified number and card hint',()=>{const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="call"]').click();const sel=doc.getElementById('v4-preset');
+ sel.value='Capital One';sel.dispatchEvent(new d.window.Event('change'));
+ assert.equal(doc.getElementById('v4-company').value,'Capital One');
+ assert.equal(doc.getElementById('v4-phone').value,'1-800-227-4825');
+ assert.equal(doc.getElementById('card-back-hint').hidden,false);d.window.close();});
+test('recent company first and other country collapsed',()=>{const d=dom('https://x.example/?lang=ko',w=>w.localStorage.setItem('cr-recent-companies',JSON.stringify(['쿠팡'])));const doc=d.window.document;
+ assert.equal(doc.querySelector('[data-preset]').dataset.preset,'쿠팡');
+ assert.equal(doc.querySelector('[data-preset="Chase"]'),null);
+ doc.getElementById('preset-other').click();assert.ok(doc.querySelector('[data-preset="Chase"]'));d.window.close();});
+test('no-deadline reminder is plus 3 business days',()=>{
+ const r=makeTapReceipt({what:'refund',due:null,callDate:'2026-12-15'});
+ const p=reminderPromise(r,{callDate:'2026-12-15',locale:'en'});
+ assert.equal(p.due,'2026-12-18');assert.equal(p.followUpReminder,true);});
+test('stable UID and sequence on changed date',()=>{
+ const a=makeTapReceipt({what:'refund',due:'2026-12-18',callDate:'2026-12-15',company:'Chase',caseNumber:'A1234'});
+ const b=addFollowUpCall(a,{callDate:'2026-12-16',sentence:'We will process your refund by Dec 22.'});
+ const p1=a.promises[0],p2=[...b.promises].reverse().find(x=>x.status==='final');
+ assert.equal(receiptUid(a,p1),receiptUid(b,p2));
+ assert.match(promiseToIcs(p2,{receipt:b,sequence:b.promises.filter(x=>x.status==='superseded').length}),/SEQUENCE:1/);
+ assert.match(promiseToIcs(p1,{receipt:a}),new RegExp('UID:'+receiptUid(a,p1)));});
+test('iOS download revoke is delayed',()=>assert.match(indexHtml,/setTimeout\(\(\)=>\{URL\.revokeObjectURL/));
+test('US holidays for English business days',()=>{
+ assert.equal(parseDeadline('within 3 business days','2027-01-14').due,'2027-01-20');
+ assert.equal(addBusinessDays('2027-02-05',1,'en'),'2027-02-08');});
+test('Korean holidays still for Korean business days',()=>{
+ assert.equal(parseDeadline('3영업일 이내','2027-01-14').due,'2027-01-19');
+ assert.equal(addBusinessDays('2027-02-05',1,'ko'),'2027-02-10');});
+test('English Q1 labels are US friendly',()=>{const d=dom();const q=d.window.document.querySelector('[data-screen="q1"]').textContent;
+ assert.match(q,/Charge dispute/);assert.match(q,/Account or card issue/);assert.match(q,/Card blocked/);
+ assert.doesNotMatch(q,/Transfer certificate|Reason for a block/);d.window.close();});
+test('receipts list shows all',()=>{const d=dom('https://x.example/?lang=en',w=>{
+ const items=Array.from({length:9},(_,i)=>({key:'k'+i,callDate:'2026-12-15',receipt:{v:2,company:'Co'+i,status:'open',callDate:'2026-12-15',caseNumber:null,requests:[],promises:[{what:'refund',due:'2026-12-20',status:'final',quote:null,callDate:'2026-12-15',callIndex:1}],refusals:[],flags:[],calls:[{id:'c1',date:'2026-12-15',callDate:'2026-12-15',sources:['tap'],requests:[],promises:[],caseNumber:null,refusals:[]}]}}));
+ w.localStorage.setItem('cr-receipts',JSON.stringify(items));});
+ const doc=d.window.document;doc.querySelector('[data-go="list"]').click();
+ assert.equal(doc.querySelectorAll('[data-open]').length,9);d.window.close();});
