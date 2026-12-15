@@ -14,8 +14,10 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 ## What it does
 
-- **Four-tap receipt.** One question per screen. Tap what they will do, by
-  when, and whether you got a case number. No transcript and no typing
+- **Three questions.** One question per screen. Answer what they will do, by
+  when, and whether you got a case number. Optional company preset chips
+  cover 21 Korean and 18 US companies. Only verified numbers are filled
+  in (Toss, Chase, and Capital One); other presets fill the name only. No transcript and no typing
   needed. You can also type the one sentence the agent promised.
 - **Paste a text/KakaoTalk message**. Customer-service SMS/alimtalk is parsed on-device, compared with the call promise, masked before storage/sharing, and links in the message are never opened.
 - **My receipts**. Saved only on this device with D-day/Open/Overdue/Resolved and delete.
@@ -51,14 +53,17 @@ Built for the **AWS Amplify Your Ideas** hackathon
 - **Calendar reminder**. `.ics` download (sends nothing anywhere) or an
   **Add to Google Calendar** link (the promise sentence goes to Google if
   you save the event. the app says so on screen). Both ping you the
-  morning after the promised date.
+  morning after the promised date. If no date was promised, the reminder
+  is set 3 business days later to ask for the date again. The calendar
+  file keeps a stable event ID and raises its sequence when the date
+  changes, so importing it again updates the event.
 - **Before you hang up**. if the receipt is missing a case number or a
   date, the app tells you exactly what to ask for, in Korean, before you
   end the call.
 
 ## Languages and screens (v5)
 
-The home screen asks one question at a time. Four taps make the first
+The home screen asks one question at a time. Three questions make the first
 receipt. One screen shows one language. Korean and English each come
 from their own dictionary, including the title, placeholders, receipt
 card, and footer. The old mixed-language screen was deleted from the
@@ -71,15 +76,17 @@ the top before, in which case that choice is kept on the device. The
 browser language is not used to pick the screen language. Korean text analysis is fully supported. English text analysis
 is basic. It covers common dates, case numbers, and promise wording in
 pasted messages. The footer shows the build version and date, and
-`customHttp.yml` asks the host not to cache `index.html`, so a phone
-does not keep showing an old version.
+`customHttp.yml` asks the host not to cache `index.html`. Honest status:
+the live site was observed serving `Cache-Control: public, max-age=3`,
+so that request is not currently applied by the host. The footer build
+version is the reliable way to check which version a phone loaded.
 
 ## How it works
 
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
-absolute dates, weekdays, business days with holidays, ranges, native
+absolute dates, weekdays, business days with Korean holidays for Korean text and US federal holidays for English text, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~133 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~139 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -96,7 +103,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **173/173**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **185/185**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 ## On-device AI (v6)
 
@@ -135,14 +142,12 @@ only after the user taps confirm.
   audio is decoded and transcribed on this device and is never uploaded.
   The transcript is shown as editable text first, with a warning to
   check dates and numbers, and failure falls back to typing or the
-  three taps.
+  three questions.
 
 Support depends on the browser and device. Without any of these models,
-the four-tap, paste, demo, and rule extraction flows work exactly as
+the three-question, paste, demo, and rule extraction flows work exactly as
 before, at $0. Model files are not hosted on Amplify, so model downloads
-do not consume hosting credits. 
-
-**Measured status (2026-12-15).** Whisper transcribed a synthetic Korean sample with one error, writing 한불 instead of 환불 (refund). In the tested browser, the Translator and Prompt APIs were unavailable, and the rule-based fallback worked. That is one synthetic sample, not a general accuracy or speed claim for real calls, and Translator/Prompt themselves remain unmeasured until a browser that offers them is tested.
+do not consume hosting credits.
 
 ## Run it
 
@@ -162,7 +167,7 @@ npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **173/173** in total.
+test suite passes **185/185** in total.
 
 ## Deploy with Amplify
 
