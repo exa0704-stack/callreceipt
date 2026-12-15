@@ -1,9 +1,9 @@
-# CallReceipt — every promise, on the record
+# CallReceipt: every promise, on the record
 
 You asked by Wednesday. They promised "soon." A week later, nobody can prove
 what was said. **CallReceipt** turns a customer-service call into a receipt:
 what you asked for, what the agent promised, the exact dates, the case
-number — and every mismatch flagged in plain language.
+number, and every mismatch flagged in plain language.
 
 Built for the **AWS Amplify Your Ideas** hackathon
 (`#daily-life-enhancement`).
@@ -14,55 +14,63 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 ## What it does
 
-- **3-tap receipt** — the first tab: tap what they will do, by when, and whether you got a case number; optionally type the one sentence the agent
+- **3-tap receipt.** One question per screen. Tap what they will do, by when, and whether you got a case number. tap what they will do, by when, and whether you got a case number; optionally type the one sentence the agent
   promised (three tappable examples with English glosses), optionally the
   deadline you wanted (tomorrow / this Friday / a date) and whether you got
   a case number. No transcript needed.
-- **Paste a text/KakaoTalk message** — customer-service SMS/alimtalk is parsed on-device, compared with the call promise, masked before storage/sharing, and links in the message are never opened.
-- **My receipts** — saved only on this device with D-day/Open/Overdue/Resolved and delete.
-- **Demo calls** — 20 built-in synthetic Korean call-center scenarios
+- **Paste a text/KakaoTalk message**. customer-service SMS/alimtalk is parsed on-device, compared with the call promise, masked before storage/sharing, and links in the message are never opened.
+- **My receipts**. saved only on this device with D-day/Open/Overdue/Resolved and delete.
+- **Demo calls**. 20 built-in synthetic Korean call-center scenarios
   (refund, transfer error, card statement, payment block × 5 patterns:
   clean promise, vague/no-date, conditional, refused, promise changed).
   These scenarios were written by the author for this project; they are not
   recordings or transcripts of real calls. Works fully offline, receipt in
   one click.
-- **Paste a transcript** — Korean transcript in, receipt out.
-- **Dictate** — browser built-in speech recognition (ko-KR) where available,
+- **Paste a transcript**. Korean transcript in, receipt out.
+- **Dictate**. browser built-in speech recognition (ko-KR) where available,
   with a clear fallback message where it is not. ⚠ Dictation uses your
   browser's speech service, which may send audio to its provider; the app
   warns about this on screen. Demo and paste modes upload nothing.
-- **The receipt** — requested deadline vs. promised deadline side by side,
+- **The receipt**. requested deadline vs. promised deadline side by side,
   with the verbatim quotes as evidence, case number, and mismatch flags:
   `NO_DEADLINE`, `CONDITIONAL`, `PROMISE_CHANGED`, `DEADLINE_MISMATCH`,
   `REFUSED`, `NO_CASE_NUMBER`. An English translation toggle renders the
   receipt summary in English.
-- **Add a follow-up call** — when they miss the date and you call again,
+- **Add a follow-up call**. when they miss the date and you call again,
   press **다시 통화했어요**, add the date and the one sentence they promised
-  this time, and the receipt becomes a timeline (Call 1, Call 2, …). A date
+  this time, and the receipt becomes a timeline (Call 1, Call 2, ...). A date
   that moves between calls is flagged `PROMISE_CHANGED`, and the follow-up
   script quotes each call by date. Older shared receipts (created before
   follow-up calls existed) still open, and can gain a follow-up call too.
-- **Shareable receipt link** — press **Share receipt** and only the receipt
+- **Shareable receipt link**. press **Share receipt** and only the receipt
   itself (requested/promised dates, flags, case number, quoted lines) is
   stored behind an unguessable link you can send to the company or anyone
   helping you. Links expire after 30 days. No account is needed to create
   or open one, and nothing is shared until you press the button.
-- **Follow-up script** — a ready-to-read Korean script for the call you make
+- **Follow-up script**. a ready-to-read Korean script for the call you make
   when they miss the date, quoting their own words back.
-- **Calendar reminder** — `.ics` download (sends nothing anywhere) or an
+- **Calendar reminder**. `.ics` download (sends nothing anywhere) or an
   **Add to Google Calendar** link (the promise sentence goes to Google if
-  you save the event — the app says so on screen). Both ping you the
+  you save the event. the app says so on screen). Both ping you the
   morning after the promised date.
-- **Before you hang up** — if the receipt is missing a case number or a
+- **Before you hang up**. if the receipt is missing a case number or a
   date, the app tells you exactly what to ask for, in Korean, before you
   end the call.
+
+## Languages and screens (v4)
+
+The home screen asks one question at a time. Four taps make the first
+receipt. Korean and English are separate. Use the language switch at the
+top, or add `?lang=ko` or `?lang=en` to the address. Korean text analysis
+is fully supported. English text analysis is basic. It covers common dates,
+case numbers, and promise wording in pasted messages.
 
 ## How it works
 
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~88 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~108 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -79,7 +87,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **96/96** including v3 date/SMS S1–S9/3-tap/timeline tests (see Tests below).
+passes **125/125**, including v3 and v4 screen, language, English message, and style tests (see Tests below).
 
 ## Run it
 
@@ -99,11 +107,11 @@ npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom, plus dropdown-label, quick-receipt and follow-up-call tests = 24/24 UI), and the engine
-test suite passes **96/96** in total.
+test suite passes **125/125** in total.
 
 ## Deploy with Amplify
 
-Connect this repository in the Amplify console (Host web app → GitHub).
+Connect this repository in the Amplify console (Host web app to GitHub).
 The frontend needs no build (Amplify Gen 3 / no-build setup): leave the
 install command empty, set the build command to `true`, and set the output
 directory to `.` (the repository root). The `amplify.yml` in this repo
@@ -117,12 +125,12 @@ extraction on-device; the share backend uses only always-free allowances
 always-free up to 25/25, with 30-day TTL). The account runs on AWS's free
 plan with $180 in credits, and no paid APIs are used. Honest caveat: the
 account's Lambda concurrency limit of 10 limits how many invocations run
-at once — it is **not** a cap on total request volume, and the CloudWatch
+at once. it is **not** a cap on total request volume, and the CloudWatch
 invocation alarm (see [`backend/`](backend/)) emails via SNS at 1,000 invocations/hour. Cost therefore rests on the
 always-free allowances, the free-plan credits, and monitoring, not on a
 hard volume cap.
 
-## AWS Agent Toolkit — Amplify skill
+## AWS Agent Toolkit. Amplify skill
 
 On 2026-12-14 (KST; December 13 UTC) I installed the AWS Amplify skill
 from the AWS Agent Toolkit and used it on this project. Because the local
@@ -131,9 +139,9 @@ installed AWS CLI and Kiro CLI, then ran
 `aws agent-toolkit add-skill --skill-name aws-amplify --agent kiro`, which
 reported "Installed aws-amplify (v3) to Kiro", and confirmed it with
 `aws agent-toolkit list-installed-skills`. I then used Kiro with the skill
-loaded to review this repository's Amplify deployment setup — verifying
+loaded to review this repository's Amplify deployment setup. verifying
 the static frontend design and checking the no-build settings for Amplify
-hosting — and to write the "Deploy with Amplify" section above. The full
+hosting. and to write the "Deploy with Amplify" section above. The full
 log, commands, and outputs are in
 [`docs/agent-toolkit-log.md`](docs/agent-toolkit-log.md) (commit `e3cec3b`).
 Note: that log predates the share-link backend described above, which was
@@ -141,4 +149,4 @@ added afterwards.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. see [LICENSE](LICENSE).
