@@ -140,7 +140,9 @@ only after the user taps confirm.
 Support depends on the browser and device. Without any of these models,
 the four-tap, paste, demo, and rule extraction flows work exactly as
 before, at $0. Model files are not hosted on Amplify, so model downloads
-do not consume hosting credits.
+do not consume hosting credits. 
+
+**Measured status (2026-12-15).** Whisper transcribed a synthetic Korean sample with one error, writing 한불 instead of 환불 (refund). In the tested browser, the Translator and Prompt APIs were unavailable, and the rule-based fallback worked. That is one synthetic sample, not a general accuracy or speed claim for real calls, and Translator/Prompt themselves remain unmeasured until a browser that offers them is tested.
 
 ## Run it
 
