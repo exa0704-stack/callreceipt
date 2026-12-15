@@ -14,10 +14,12 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 ## What it does
 
-- **Quick receipt** — the first tab: type the one sentence the agent
+- **3-tap receipt** — the first tab: tap what they will do, by when, and whether you got a case number; optionally type the one sentence the agent
   promised (three tappable examples with English glosses), optionally the
   deadline you wanted (tomorrow / this Friday / a date) and whether you got
   a case number. No transcript needed.
+- **Paste a text/KakaoTalk message** — customer-service SMS/alimtalk is parsed on-device, compared with the call promise, masked before storage/sharing, and links in the message are never opened.
+- **My receipts** — saved only on this device with D-day/Open/Overdue/Resolved and delete.
 - **Demo calls** — 20 built-in synthetic Korean call-center scenarios
   (refund, transfer error, card statement, payment block × 5 patterns:
   clean promise, vague/no-date, conditional, refused, promise changed).
@@ -60,7 +62,7 @@ Built for the **AWS Amplify Your Ideas** hackathon
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~68 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~88 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -77,7 +79,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **29/29** — **53/53** with dropdown-label, quick-receipt and follow-up-call tests (see Tests below).
+passes **96/96** including v3 date/SMS S1–S9/3-tap/timeline tests (see Tests below).
 
 ## Run it
 
@@ -97,7 +99,7 @@ npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom, plus dropdown-label, quick-receipt and follow-up-call tests = 24/24 UI), and the engine
-test suite passes **29/29** — **53/53** in total.
+test suite passes **96/96** in total.
 
 ## Deploy with Amplify
 
