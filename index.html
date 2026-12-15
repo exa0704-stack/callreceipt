@@ -46,8 +46,8 @@ footer a{color:inherit;text-decoration:underline;display:inline-block;padding:6p
 <body>
 <div id="app"></div>
 <footer><span data-i18n="footer_text"></span><br><a href="https://github.com/exa0704-stack/callreceipt" data-i18n="footer_source"></a> · <a href="https://callreceipt.amplify.app/" data-i18n="footer_live"></a> · <a href="https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline" data-i18n="footer_article"></a> · <a href="https://youtu.be/-jNbugLmcTg" data-i18n="footer_video"></a><div class="build-info"><span data-i18n="build_version"></span> · 2026-12-15</div></footer>
-<div id="load-fallback" hidden><p>이 브라우저에서는 화면을 불러오지 못했어요. 최신 브라우저로 열어 주세요.</p><p>This page could not load in this browser. Please open it in an up-to-date browser.</p></div>
-<noscript><div id="noscript-note"><p>이 브라우저에서는 화면을 불러오지 못했어요. 최신 브라우저로 열어 주세요.</p><p>This page could not load in this browser. Please open it in an up-to-date browser.</p></div></noscript>
+<div id="load-fallback" hidden><p>This page could not load in this browser. Please open it in an up-to-date browser.</p><p>이 브라우저에서는 화면을 불러오지 못했어요. 최신 브라우저로 열어 주세요.</p></div>
+<noscript><div id="noscript-note"><p>This page could not load in this browser. Please open it in an up-to-date browser.</p><p>이 브라우저에서는 화면을 불러오지 못했어요. 최신 브라우저로 열어 주세요.</p></div></noscript>
 <script>
 // CallReceipt 추출 엔진. 브라우저/Node 공용 ES 모듈, 외부 의존성 없음.
 // 입력: segments = [{ text, start?, end? }]  (Whisper chunks 또는 정답 대본)
@@ -389,10 +389,10 @@ function mergeAiSuggestions(receipt,suggestions,{callDate}={}){
     if(sg.kind==='promise'){
       if(r.promises.some(x=>x.quote===sg.quote&&x.what===sg.what))continue;
       r.promises.push({what:sg.what,due:sg.due||null,dueFrom:sg.dueFrom||null,conditional:Boolean(sg.conditional),
-        status:'final',quote:sg.quote,source:'ai',aiSuggested:true,callDate:date,callIndex:1});
+        status:'final',quote:sg.quote,source:'ai',aiSuggested:true,callDate:date,callIndex:1,sentenceIndex:Number.isInteger(sg.i)?sg.i:null});
     }else if(sg.kind==='request'){
       if(r.requests.some(x=>x.quote===sg.quote&&x.what===sg.what))continue;
-      r.requests.push({what:sg.what,wantedBy:sg.due||null,quote:sg.quote,source:'ai',aiSuggested:true,callDate:date,callIndex:1});
+      r.requests.push({what:sg.what,wantedBy:sg.due||null,quote:sg.quote,source:'ai',aiSuggested:true,callDate:date,callIndex:1,sentenceIndex:Number.isInteger(sg.i)?sg.i:null});
     }else if(sg.kind==='case'&&sg.caseNumber){
       r.caseNumber=sg.caseNumber;
     }
@@ -410,7 +410,7 @@ function mergeAiSuggestions(receipt,suggestions,{callDate}={}){
 function aiWeakReceipt(receipt,sentenceCount){
   if(!receipt)return false;
   const fin=[...receipt.promises].reverse().find(x=>x.status==='final');
-  return !receipt.promises.length||!fin||fin.what==='other'||sentenceCount>=15;
+  return !receipt.promises.length||!fin||!fin.due||fin.what==='other'||sentenceCount>=15;
 }
 function withTimeout(promise,ms){
   return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))]);
@@ -421,7 +421,7 @@ function extract(segments, { callDate }) {
   const requests = [], promises = [], refusals = [];
   let caseNumber = null, ctxTopic = null;
 
-  for (const s of sents) {
+  for (const [sentenceIndex, s] of sents.entries()) {
     const text = s.text;
     const topic = topicOf(text);
     if (topic && topic !== 'callback') ctxTopic = topic;
@@ -434,7 +434,7 @@ function extract(segments, { callDate }) {
 
     if (isQ && dl && RE_REQUEST.test(text)) {
       if (what && !requests.some((r) => r.what === what)) {
-        requests.push({ what, wantedBy: dl.due, quote: text, start: s.start, callDate, callIndex: 1, source:'transcript' });
+        requests.push({ what, wantedBy: dl.due, quote: text, start: s.start, callDate, callIndex: 1, sentenceIndex, source:'transcript' });
       }
       continue;
     }
@@ -443,7 +443,7 @@ function extract(segments, { callDate }) {
       const pwhat = what ?? 'other';
       promises.push({
         what: pwhat, due: dl ? dl.due : null, dueFrom: dl?.dueFrom ?? null, kind: dl ? dl.kind : 'vague',
-        conditional: Boolean(dl) && RE_CONDITION.test(text), status: 'final', quote: text, start: s.start, callDate, callIndex: 1, source:'transcript',
+        conditional: Boolean(dl) && RE_CONDITION.test(text), status: 'final', quote: text, start: s.start, callDate, callIndex: 1, sentenceIndex, source:'transcript',
       });
     }
   }
@@ -458,6 +458,16 @@ function extract(segments, { callDate }) {
 // 약속 상태와 플래그를 전체 통화 기준으로 다시 계산한다. 재통화가 붙어도
 // 같은 규칙을 쓰므로, 통화 사이의 날짜 변경도 PROMISE_CHANGED가 된다.
 function finalizeReceipt(r) {
+  const chronology = (items) => items
+    .map((item, order) => ({ item, order }))
+    .sort((a, b) =>
+      ((a.item.callIndex || 1) - (b.item.callIndex || 1)) ||
+      ((Number.isInteger(a.item.sentenceIndex) ? a.item.sentenceIndex : Number.MAX_SAFE_INTEGER) -
+       (Number.isInteger(b.item.sentenceIndex) ? b.item.sentenceIndex : Number.MAX_SAFE_INTEGER)) ||
+      (a.order - b.order))
+    .map(({ item }) => item);
+  if (Array.isArray(r.promises)) r.promises = chronology(r.promises);
+  if (Array.isArray(r.requests)) r.requests = chronology(r.requests);
   const promises = r.promises || [], requests = r.requests || [], refusals = r.refusals || [];
   const flags = new Set();
   const whats = [...new Set(promises.map((p) => p.what))];
@@ -669,7 +679,7 @@ try{S.company=localStorage.getItem('cr-company')||'';S.phone=localStorage.getIte
 function today(){return new Date().toLocaleDateString('en-CA');}
 function t(k){return (I18N[S.lang]&&I18N[S.lang][k])||I18N.en[k]||k;}
 function fmtDate(s){if(!s)return '';return new Intl.DateTimeFormat(S.lang==='ko'?'ko-KR':'en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z'));}
-function detectLang(){const q=new URLSearchParams(location.search).get('lang');if(q==='ko'||q==='en')return q;try{const v=localStorage.getItem('cr-lang');if(v==='ko'||v==='en')return v;}catch(e){}return (navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en';}
+function detectLang(){const q=new URLSearchParams(location.search).get('lang');if(q==='ko'||q==='en')return q;try{const v=localStorage.getItem('cr-lang-choice');if(v==='ko'||v==='en')return v;}catch(e){}return 'en';}
 const app=$('app');
 app.innerHTML=`
 <div class="v4-top"><strong>CallReceipt</strong><div role="group" data-i18n-aria="language"><button class="lang-btn" data-lang="ko">한국어</button><button class="lang-btn" data-lang="en">English</button></div></div>
@@ -712,9 +722,13 @@ function quoteHtml(q){
  const tr=S.showTranslation?translationFor(q):null;
  if(tr)h+=`<div class="quote translation"><span class="orig-label">${esc(t('translation'))}: </span>${esc(tr)}</div>`;
  const src=hasHangul(q)?'ko':'en';
- if(!tr&&src!==S.lang&&'Translator' in self){
-  const id='q'+quoteRegistry.size;quoteRegistry.set(id,q);
-  h+=`<button class="v4-link" data-translate-quote="${id}" data-src="${src}">${esc(t('translate_view'))}</button><div class="quote translation" id="tr-${id}"></div>`;
+ if(!tr&&src!==S.lang){
+  const state=translatorUsable(src,S.lang);
+  if(state.value!==false){
+   const id='q'+quoteRegistry.size;quoteRegistry.set(id,q);
+   h+=`<button class="v4-link" data-translate-quote="${id}" data-src="${src}"${state.value===true?'':' hidden'}>${esc(t('translate_view'))}</button><div class="quote translation" id="tr-${id}"></div>`;
+   if(state.value===undefined)state.promise.then(()=>document.querySelectorAll(`[data-translate-quote][data-src="${src}"]`).forEach(b=>{if(state.value)b.hidden=false;else b.remove();}));
+  }
  }
  return h;
 }
@@ -785,7 +799,14 @@ function renderReceipt(){
  $('v4-result').innerHTML=shared+linkWarn+`<div class="receipt"><h3>${esc(t('receipt_title'))}</h3><div class="c">${r.company?companyHtml(r.company)+' · ':''}${esc(t('call_date'))} ${esc(callDate)} · ${esc(t(r.status==='resolved'?'status_resolved':'status_open'))} · ${esc(t('case_label'))} ${esc(r.caseNumber??t('case_none'))}</div><div class="hr"></div>${req}<div class="hr"></div>${prom}${timelineHtml(r)}${conditional?`<div class="hr"></div><div class="c">* ${esc(t('conditional_note'))}</div>`:''}</div>${flags}${hangupHtml(r)}`;
  $('script-preview').textContent=followUpScript(r,{callDate,today:today()});
  const aiBtn=$('v4-ai-find');
- if(aiBtn)aiBtn.hidden=!('LanguageModel' in self&&S.sourceText&&aiWeakReceipt(r,numberedSentences(S.sourceText).length));
+ if(aiBtn){
+  const weak=Boolean(S.sourceText&&aiWeakReceipt(r,numberedSentences(S.sourceText).length));
+  const state=weak?promptUsable():null;
+  aiBtn.hidden=!(weak&&state.value===true);
+  if(weak&&state.value===undefined)state.promise.then(()=>{
+   if(state.value&&S.last&&S.sourceText&&aiWeakReceipt(S.last.r,numberedSentences(S.sourceText).length))aiBtn.hidden=false;
+  });
+ }
  renderScriptTranslate();
  renderTranscript();
 }
@@ -812,9 +833,9 @@ function rebuildDemoOptions(){
  sel.innerHTML=SCENARIOS.map(s=>`<option value="${esc(s.id)}">${esc(t(s.case))} · ${esc(t(variant[s.variant]))}</option>`).join('');
  if(cur&&SCENARIOS.some(s=>s.id===cur))sel.value=cur;
 }
-function applyLang(l){
+function applyLang(l,saveChoice=false){
  S.lang=l;document.documentElement.lang=l;
- try{localStorage.setItem('cr-lang',l);}catch(e){}
+ if(saveChoice){try{localStorage.setItem('cr-lang-choice',l);}catch(e){}}
  document.title=t('title');
  const meta=$('meta-desc');if(meta)meta.setAttribute('content',t('meta_desc'));
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
@@ -832,7 +853,7 @@ function applyLang(l){
  if(document.querySelector('[data-screen="list"]').classList.contains('on'))renderList();
  updateCount();
 }
-document.querySelectorAll('.lang-btn').forEach(b=>b.onclick=()=>applyLang(b.dataset.lang));
+document.querySelectorAll('.lang-btn').forEach(b=>b.onclick=()=>applyLang(b.dataset.lang,true));
 function showScreen(name,push=true){
  const screens=[...document.querySelectorAll('.v4-screen')];
  if(!screens.some(s=>s.dataset.screen===name))name='home';
@@ -1072,6 +1093,41 @@ $('v4-share').onclick=async()=>{
 
 // v6 on-device AI. No server AI and no paid API: Chrome built-in models and
 // a Whisper model downloaded from Hugging Face run only on this device.
+// Buttons are shown only after availability() says the model can be used
+// (available, downloadable, or downloading). An API object whose model is
+// unavailable on this device must not leave a dead button on screen.
+const availabilityStates=new Map();
+function availabilityState(key,check){
+ let state=availabilityStates.get(key);
+ if(!state){
+  state={value:undefined,promise:null};
+  availabilityStates.set(key,state);
+  state.promise=Promise.resolve().then(check)
+   .then(v=>{state.value=Boolean(v);return state.value;})
+   .catch(()=>{state.value=false;return false;});
+ }
+ return state;
+}
+function translatorUsable(sourceLanguage,targetLanguage){
+ if(!('Translator' in self))return {value:false,promise:Promise.resolve(false)};
+ return availabilityState('translator:'+sourceLanguage+':'+targetLanguage,async()=>
+  await Translator.availability({sourceLanguage,targetLanguage})!=='unavailable');
+}
+function promptUsable(){
+ if(!('LanguageModel' in self))return {value:false,promise:Promise.resolve(false)};
+ return availabilityState('prompt',async()=>{
+  const ko=await LanguageModel.availability({
+   expectedInputs:[{type:'text',languages:['ko']}],expectedOutputs:[{type:'text',languages:['en']}]});
+  if(ko!=='unavailable')return true;
+  const translator=translatorUsable('ko','en');
+  if(!(await translator.promise))return false;
+  const en=await LanguageModel.availability({
+   expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]});
+  return en!=='unavailable';
+ });
+}
+// Availability checks only; no model downloads until the user taps a button.
+translatorUsable('ko','en');translatorUsable('en','ko');promptUsable();
 async function translateOnDevice(text,sourceLanguage,targetLanguage,onProgress){
  if(!('Translator' in self))throw new Error('translator-unavailable');
  const availability=await Translator.availability({sourceLanguage,targetLanguage});
@@ -1111,10 +1167,15 @@ document.addEventListener('click',async e=>{
   btn.hidden=true;
  }catch(err){out.textContent=t('ai_failed');btn.disabled=false;}
 });
+let scriptTranslateToken=0;
 function renderScriptTranslate(){
  const box=$('script-translate-box');if(!box)return;
+ const token=++scriptTranslateToken;
  box.innerHTML='';
- if(!('Translator' in self)||S.lang!=='en')return;
+ if(S.lang!=='en')return;
+ const state=translatorUsable('ko','en');
+ if(state.value===false)return;
+ if(state.value===undefined){state.promise.then(()=>{if(state.value&&token===scriptTranslateToken)renderScriptTranslate();});return;}
  const btn=document.createElement('button');
  btn.className='v4-btn';btn.id='script-translate';btn.textContent=t('script_translate');
  const out=document.createElement('pre');out.id='script-translation';out.hidden=true;
@@ -1197,13 +1258,32 @@ const WHISPER_WORKER_SOURCE=[
  "import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';",
  "env.allowLocalModels = false;",
  "let transcriber = null;",
+ "let transcriberDevice = null;",
+ "async function loadTranscriber(device) {",
+ "  const dtype = device === 'webgpu' ? 'fp16' : 'q8';",
+ "  transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', { device, dtype });",
+ "  transcriberDevice = device;",
+ "  return transcriber;",
+ "}",
+ "async function transcribe(audio) {",
+ "  const options = { language: 'korean', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 };",
+ "  if (!transcriber) {",
+ "    const preferred = self.navigator && self.navigator.gpu ? 'webgpu' : 'wasm';",
+ "    try { await loadTranscriber(preferred); }",
+ "    catch (error) { if (preferred === 'wasm') throw error; await loadTranscriber('wasm'); }",
+ "  }",
+ "  try { return await transcriber(audio, options); }",
+ "  catch (error) {",
+ "    if (transcriberDevice !== 'webgpu') throw error;",
+ "    try { if (transcriber.dispose) await transcriber.dispose(); } catch (e) {}",
+ "    transcriber = null; transcriberDevice = null;",
+ "    await loadTranscriber('wasm');",
+ "    return await transcriber(audio, options);",
+ "  }",
+ "}",
  "self.onmessage = async (event) => {",
  "  try {",
- "    if (!transcriber) {",
- "      const device = self.navigator && self.navigator.gpu ? 'webgpu' : 'wasm';",
- "      transcriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', { device });",
- "    }",
- "    const result = await transcriber(event.data.audio, { language: 'korean', task: 'transcribe' });",
+ "    const result = await transcribe(event.data.audio);",
  "    self.postMessage({ ok: true, text: result && result.text ? result.text : '' });",
  "  } catch (error) {",
  "    self.postMessage({ ok: false, error: String(error && error.message ? error.message : error) });",
@@ -1273,7 +1353,7 @@ $('v4-sms').addEventListener('change',async()=>{
  if(lang){note.hidden=false;note.textContent=t('detected_lang');}
 });
 window.__crAI={parseAiGate,mergeAiSuggestions,numberedSentences,aiWeakReceipt,withTimeout,
- translateOnDevice,detectTextLanguage,promptAiForSentences,WHISPER_WORKER_SOURCE};
+ translateOnDevice,detectTextLanguage,promptAiForSentences,translatorUsable,promptUsable,WHISPER_WORKER_SOURCE};
 
 applyLang(detectLang());
 showScreen(location.hash.replace('#','')||'home',false);

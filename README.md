@@ -64,9 +64,11 @@ from their own dictionary, including the title, placeholders, receipt
 card, and footer. The old mixed-language screen was deleted from the
 page, not hidden. Text a user pasted, and the Korean example calls,
 keep their original wording with an original-text label. On the English
-screen the example calls also show an English translation. Use the
-language switch at the top, or add `?lang=ko` or `?lang=en` to the
-address. Korean text analysis is fully supported. English text analysis
+screen the example calls also show an English translation. English by
+default, Korean one tap away. The page opens in English unless the
+address says `?lang=ko` or the user has tapped the language switch at
+the top before, in which case that choice is kept on the device. The
+browser language is not used to pick the screen language. Korean text analysis is fully supported. English text analysis
 is basic. It covers common dates, case numbers, and promise wording in
 pasted messages. The footer shows the build version and date, and
 `customHttp.yml` asks the host not to cache `index.html`, so a phone
@@ -77,7 +79,7 @@ does not keep showing an old version.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~129 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~133 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -94,7 +96,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **168/168**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **173/173**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 ## On-device AI (v6)
 
@@ -109,20 +111,27 @@ only after the user taps confirm.
 - **Translation and language detection (AI-1).** Where Chrome provides
   the built-in Translator and Language Detector APIs (desktop Chrome),
   original quotes and the follow-up script can be translated on this
-  device, and pasted text language is detected. Where the APIs are
-  absent, for example on phones and in Safari, those buttons do not
-  appear at all.
+  device, and pasted text language is detected. The buttons appear
+  only after `availability()` says the model can be used on this
+  device. Where the APIs are absent, for example on phones and in
+  Safari, or the model is unavailable on the device, those buttons do
+  not appear at all. Checking availability downloads nothing.
 - **Promise sentence search (AI-2).** Where Chrome provides the Prompt
-  API with Gemini Nano, a weak rule result (no promise, an "other" topic,
-  or a long conversation) offers a search-again button. The model sees
+  API with Gemini Nano, a weak rule result (no promise, no date, an
+  "other" topic, or a long conversation) offers a search-again button,
+  again only when `availability()` says the model can be used here,
+  directly in Korean or through on-device translation. The model sees
   numbered sentences and replies with sentence numbers as JSON. If
   Korean input is unavailable, sentences are translated on this device
   first and the model still answers by number, so quotes stay in the
   original Korean. The model downloads only after the user taps.
 - **Recording transcription (AI-3, experimental).** A recording file can
   be transcribed with Whisper (onnx-community/whisper-base) through
-  Transformers.js in a Web Worker, using WebGPU where available and
-  WASM otherwise. The model file downloads once from Hugging Face. The
+  Transformers.js in a Web Worker. Long recordings are transcribed in
+  30 second chunks with a 5 second stride, so calls longer than
+  30 seconds are not cut off. WebGPU uses fp16 and WASM uses q8, and a
+  WebGPU failure retries on WASM. The model file downloads once from
+  Hugging Face. The
   audio is decoded and transcribed on this device and is never uploaded.
   The transcript is shown as editable text first, with a warning to
   check dates and numbers, and failure falls back to typing or the
@@ -151,7 +160,7 @@ npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **168/168** in total.
+test suite passes **173/173** in total.
 
 ## Deploy with Amplify
 
@@ -159,7 +168,9 @@ Connect this repository in the Amplify console (Host web app to GitHub).
 The frontend needs no build (Amplify Gen 3 / no-build setup): leave the
 install command empty, set the build command to `true`, and set the output
 directory to `.` (the repository root). The `amplify.yml` in this repo
-records the same no-build intent. Every push redeploys the live site at
+records the same no-build intent and limits the deploy artifacts to
+`index.html` and `customHttp.yml`, so tests, backend code, and docs are
+not published on the live site. Every push redeploys the live site at
 https://callreceipt.amplify.app/ . The optional share-link backend is
 deployed separately from [`backend/`](backend/).
 

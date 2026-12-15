@@ -6,4 +6,5 @@ frontend:
   artifacts:
     baseDirectory: .
     files:
-      - "**/*"
+      - index.html
+      - customHttp.yml
