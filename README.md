@@ -14,6 +14,10 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 ## What it does
 
+- **Quick receipt** — the first tab: type the one sentence the agent
+  promised (three tappable examples with English glosses), optionally the
+  deadline you wanted (tomorrow / this Friday / a date) and whether you got
+  a case number. No transcript needed.
 - **Demo calls** — 20 built-in synthetic Korean call-center scenarios
   (refund, transfer error, card statement, payment block × 5 patterns:
   clean promise, vague/no-date, conditional, refused, promise changed).
@@ -37,15 +41,20 @@ Built for the **AWS Amplify Your Ideas** hackathon
   or open one, and nothing is shared until you press the button.
 - **Follow-up script** — a ready-to-read Korean script for the call you make
   when they miss the date, quoting their own words back.
-- **Calendar reminder** — `.ics` download that pings you the morning after
-  the promised date.
+- **Calendar reminder** — `.ics` download (sends nothing anywhere) or an
+  **Add to Google Calendar** link (the promise sentence goes to Google if
+  you save the event — the app says so on screen). Both ping you the
+  morning after the promised date.
+- **Before you hang up** — if the receipt is missing a case number or a
+  date, the app tells you exactly what to ask for, in Korean, before you
+  end the call.
 
 ## How it works
 
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with holidays, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~52 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~59 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -62,7 +71,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **25/25** — **46/46** with a dropdown-label test (see Tests below).
+passes **27/27** — **49/49** with a dropdown-label test (see Tests below).
 
 ## Run it
 
@@ -81,8 +90,8 @@ npm test
 ```
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
-and case numbers **20/20** through the actual UI (jsdom, plus a dropdown-label test = 21/21 UI), and the engine
-test suite passes **25/25** — **46/46** in total.
+and case numbers **20/20** through the actual UI (jsdom, plus a dropdown-label test = 22/22 UI), and the engine
+test suite passes **27/27** — **49/49** in total.
 
 ## Deploy with Amplify
 
@@ -97,7 +106,7 @@ deployed separately from [`backend/`](backend/).
 **Running cost: $0 billed so far.** Static hosting on Amplify's free tier;
 extraction on-device; the share backend uses only always-free allowances
 (Lambda: 1M requests/month always-free; DynamoDB provisioned 5/5,
-always-free up to 25/25, with 30-day TTL). The account runs on AWS's free
+always-free up to 27/27, with 30-day TTL). The account runs on AWS's free
 plan with $180 in credits, and no paid APIs are used. Honest caveat: the
 account's Lambda concurrency limit of 10 limits how many invocations run
 at once — it is **not** a cap on total request volume, and the CloudWatch
