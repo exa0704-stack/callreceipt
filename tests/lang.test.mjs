@@ -186,7 +186,8 @@ test('lang source: no lookbehind, sentence splitting still works', () => {
 });
 
 test('lang build footer, noscript and load fallback', () => {
-  assert.match(indexHtml, /<noscript>[\s\S]*최신 브라우저로 열어 주세요[\s\S]*up-to-date browser/);
+  assert.match(indexHtml, /<noscript>[\s\S]*up-to-date browser[\s\S]*최신 브라우저로 열어 주세요/);
+  assert.match(indexHtml, /<html lang="en">/);
   const dom = makeDom('en');
   assert.equal(dom.window.__crReady, true);
   assert.equal(dom.window.document.getElementById('load-fallback').hidden, true);
@@ -197,10 +198,57 @@ test('lang build footer, noscript and load fallback', () => {
   ko.window.close();
 });
 
+function makeDomCustom(url, setup) {
+  return new JSDOM(indexHtml, {
+    url,
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      Object.defineProperty(window.navigator, 'language', { value: 'ko-KR' });
+      if (setup) setup(window);
+    },
+  });
+}
+
+test('lang default: English even on a Korean browser, choice and param win', () => {
+  // No param, no explicit choice: English. The old auto-saved cr-lang is ignored.
+  const fresh = makeDomCustom('https://x.example/', (w) => w.localStorage.setItem('cr-lang', 'ko'));
+  assert.equal(fresh.window.document.documentElement.lang, 'en');
+  assert.match(fresh.window.document.querySelector('[data-screen="home"]').textContent, /Just off a call/);
+  assert.equal(fresh.window.localStorage.getItem('cr-lang-choice'), null, 'first load must not save a choice');
+  // An explicit tap is saved as the choice.
+  fresh.window.document.querySelector('[data-lang="ko"]').click();
+  assert.equal(fresh.window.document.documentElement.lang, 'ko');
+  assert.equal(fresh.window.localStorage.getItem('cr-lang-choice'), 'ko');
+  fresh.window.close();
+
+  const saved = makeDomCustom('https://x.example/', (w) => w.localStorage.setItem('cr-lang-choice', 'ko'));
+  assert.equal(saved.window.document.documentElement.lang, 'ko');
+  saved.window.close();
+
+  const paramKo = makeDomCustom('https://x.example/?lang=ko', (w) => w.localStorage.setItem('cr-lang-choice', 'en'));
+  assert.equal(paramKo.window.document.documentElement.lang, 'ko');
+  paramKo.window.close();
+
+  const paramEn = makeDomCustom('https://x.example/?lang=en', (w) => w.localStorage.setItem('cr-lang-choice', 'ko'));
+  assert.equal(paramEn.window.document.documentElement.lang, 'en');
+  paramEn.window.close();
+
+  assert.doesNotMatch(indexHtml, /navigator\.language/);
+});
+
 test('lang cache header config for index.html', () => {
   const yml = readFileSync(join(root, 'customHttp.yml'), 'utf8');
   assert.match(yml, /customHeaders:/);
   assert.match(yml, /index\.html/);
   assert.match(yml, /Cache-Control/);
   assert.match(yml, /no-cache/);
+});
+
+test('deploy artifacts: only index.html and customHttp.yml', () => {
+  const yml = readFileSync(join(root, 'amplify.yml'), 'utf8');
+  assert.match(yml, /artifacts:/);
+  assert.match(yml, /- index\.html/);
+  assert.match(yml, /- customHttp\.yml/);
+  assert.doesNotMatch(yml, /\*\*\/\*/);
+  assert.doesNotMatch(yml, /tests|backend|docs/);
 });

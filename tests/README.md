@@ -22,18 +22,21 @@ They test the code that is actually deployed, nothing here copies the engine:
   fresh-visitor regressions, and language switching.
 - **`style.test.mjs`** (6 tests), no dash, ellipsis, arrow, or banned
   marketing words in the app and docs.
-- **`lang.test.mjs`** (14 tests), v5 language separation. Dictionary keys
+- **`lang.test.mjs`** (16 tests), v5 language separation. Dictionary keys
   match, Korean values carry no English words outside the allow list,
   English values carry no Hangul, every screen is audited in both
   languages (visible text, placeholders, aria labels, title, meta),
   original text is labelled, the legacy screen and lookbehind regex are
-  gone from the source, and the cache header config is present.
-- **`ai.test.mjs`** (16 tests), v6 on-device AI. Evidence gate unit tests
+  gone from the source, English is the default screen language, and
+  the cache header and deploy artifact configs are present.
+- **`ai.test.mjs`** (19 tests), v6 on-device AI. Evidence gate unit tests
   (valid numbers, invented index, unknown topic, model date field, broken
-  JSON, case sentence, conflict, merge, weak receipt, timeout), fake
+  JSON, case sentence, conflict, merge, merge chronology, weak
+  receipt, timeout), fake
   Translator, LanguageDetector, and LanguageModel objects in jsdom
-  (buttons hidden when unsupported, quote translation, one-tap confirm,
-  invented facts rejected), the experimental recording screen and its
+  (buttons hidden when unsupported or unavailable, shown when
+  downloadable, quote translation, one-tap confirm, invented facts
+  rejected), the experimental recording screen and its
   editable fallback, the Whisper worker source, and the honest footer.
   No real model is downloaded in tests.
 - **`scenarios_ko.json`**, the 20 synthetic Korean call scenarios with gold
@@ -62,14 +65,14 @@ npm run test:ui     # 25/25
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 168
+ℹ tests 173
 ℹ suites 0
-ℹ pass 168
+ℹ pass 173
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **168/168 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
+i.e. **173/173 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.

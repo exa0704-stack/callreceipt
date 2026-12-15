@@ -70,11 +70,35 @@ test('merge: confirmed suggestion joins the receipt, flags recomputed', () => {
   assert.ok(!merged.flags.includes('NO_DEADLINE'));
 });
 
+test('merge chronology: an earlier AI sentence does not become the final promise', () => {
+  const text = [
+    '오늘 중으로 해결해 볼게요.',
+    '환불 이번 주 수요일까지 받을 수 있을까요?',
+    '5영업일 정도 걸릴 수 있습니다.',
+  ].join('\n');
+  const sentences = numberedSentences(text);
+  const base = extract(sentences.map((t) => ({ text: t })), { callDate: '2027-01-04' });
+  assert.equal(base.promises[0].due, '2027-01-11');
+  assert.equal(base.promises[0].sentenceIndex, 2);
+  assert.ok(base.flags.includes('DEADLINE_MISMATCH'));
+  const gated = parseAiGate({ promises: [{ i: 0, what: 'refund' }] }, sentences,
+    { callDate: '2027-01-04', baseReceipt: base });
+  const merged = mergeAiSuggestions(base, gated.suggestions, { callDate: '2027-01-04' });
+  assert.deepEqual(merged.promises.map((x) => x.sentenceIndex), [0, 2]);
+  assert.equal(merged.promises[0].due, '2027-01-04');
+  assert.equal(merged.promises[0].status, 'superseded');
+  assert.equal(merged.promises[1].due, '2027-01-11');
+  assert.equal(merged.promises[1].status, 'final');
+  assert.ok(merged.flags.includes('DEADLINE_MISMATCH'));
+  assert.ok(merged.flags.includes('PROMISE_CHANGED'));
+});
+
 test('weak receipt detection for showing the AI button', () => {
   assert.equal(aiWeakReceipt({ promises: [] }, 3), true);
   assert.equal(aiWeakReceipt({ promises: [{ what: 'other', status: 'final' }] }, 3), true);
-  assert.equal(aiWeakReceipt({ promises: [{ what: 'refund', status: 'final' }] }, 3), false);
-  assert.equal(aiWeakReceipt({ promises: [{ what: 'refund', status: 'final' }] }, 15), true);
+  assert.equal(aiWeakReceipt({ promises: [{ what: 'refund', status: 'final', due: '2026-12-22' }] }, 3), false);
+  assert.equal(aiWeakReceipt({ promises: [{ what: 'refund', status: 'final', due: null }] }, 3), true);
+  assert.equal(aiWeakReceipt({ promises: [{ what: 'refund', status: 'final', due: '2026-12-22' }] }, 15), true);
 });
 
 test('timeout: a slow model answer is abandoned', async () => {
@@ -131,6 +155,9 @@ test('AI-1 fake Translator and LanguageDetector: quote translation works', async
   doc.getElementById('v4-sms-go').click();
   const btn = doc.querySelector('[data-translate-quote]');
   assert.ok(btn, 'translation button shown when Translator exists');
+  await tick();
+  assert.equal(btn.hidden, false, 'available Translator unhides the button');
+  assert.ok(doc.getElementById('script-translate'), 'script translation shown when available');
   btn.click();
   await tick();
   assert.match(doc.getElementById('v4-result').textContent, /Machine translation on this device/);
@@ -155,6 +182,7 @@ test('AI-2 fake LanguageModel: suggestion needs one tap to join', async () => {
   doc.getElementById('v4-transcript').value = TEXT;
   doc.getElementById('v4-advanced-go').click();
   const aiBtn = doc.getElementById('v4-ai-find');
+  await tick();
   assert.equal(aiBtn.hidden, false, 'weak rule result shows the AI button');
   aiBtn.click();
   await tick();
@@ -186,10 +214,58 @@ test('AI-2 fake model with invented facts: nothing is added', async () => {
   doc.querySelector('[data-go="advanced"]').click();
   doc.getElementById('v4-transcript').value = TEXT;
   doc.getElementById('v4-advanced-go').click();
+  await tick();
   doc.getElementById('v4-ai-find').click();
   await tick();
   assert.match(doc.getElementById('ai-out').textContent, /새로 찾은 약속이 없어요/);
   assert.doesNotMatch(doc.getElementById('v4-result').textContent, /2027/);
+  d.window.close();
+});
+
+test('availability unavailable: AI and translation buttons stay hidden', async () => {
+  const d = domWith('en', {
+    Translator: {
+      availability: async () => 'unavailable',
+      create: async () => { throw new Error('must not create'); },
+    },
+    LanguageModel: {
+      availability: async () => 'unavailable',
+      create: async () => { throw new Error('must not create'); },
+    },
+  });
+  const doc = d.window.document;
+  doc.getElementById('v4-sms-new').click();
+  doc.getElementById('v4-sms').value = '[민트페이] 환불 요청이 접수되었습니다. 최대한 빨리 처리하겠습니다.';
+  doc.getElementById('v4-sms-go').click();
+  await tick();
+  assert.equal(doc.querySelector('[data-translate-quote]'), null);
+  assert.equal(doc.getElementById('script-translate'), null);
+  assert.equal(doc.getElementById('v4-ai-find').hidden, true);
+  d.window.close();
+});
+
+test('availability downloadable: buttons show, download waits for a tap', async () => {
+  let created = 0;
+  const d = domWith('en', {
+    Translator: {
+      availability: async () => 'downloadable',
+      create: async () => { created++; return { translate: async (t) => t, destroy() {} }; },
+    },
+    LanguageModel: {
+      availability: async () => 'downloadable',
+      create: async () => { created++; return { prompt: async () => '{}', destroy() {} }; },
+    },
+  });
+  const doc = d.window.document;
+  doc.getElementById('v4-sms-new').click();
+  doc.getElementById('v4-sms').value = '[민트페이] 환불 요청이 접수되었습니다. 최대한 빨리 처리하겠습니다.';
+  doc.getElementById('v4-sms-go').click();
+  await tick();
+  const btn = doc.querySelector('[data-translate-quote]');
+  assert.ok(btn && btn.hidden === false);
+  assert.ok(doc.getElementById('script-translate'));
+  assert.equal(doc.getElementById('v4-ai-find').hidden, false);
+  assert.equal(created, 0, 'availability checks must not download a model');
   d.window.close();
 });
 
@@ -224,6 +300,10 @@ test('AI-3 worker source: Transformers.js Whisper from Hugging Face, no upload',
   assert.match(src, /allowLocalModels = false/);
   assert.match(src, /webgpu/);
   assert.match(src, /wasm/);
+  assert.match(src, /chunk_length_s: 30/);
+  assert.match(src, /stride_length_s: 5/);
+  assert.match(src, /device === 'webgpu' \? 'fp16' : 'q8'/);
+  assert.match(src, /loadTranscriber\('wasm'\)/);
   assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|sendBeacon/);
   d.window.close();
 });
