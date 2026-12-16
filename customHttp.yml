@@ -1,13 +1,9 @@
 customHeaders:
-  - pattern: '/'
+  - pattern: '**/*'
     headers:
       - key: 'Cache-Control'
         value: 'no-cache'
-  - pattern: '/index.html'
-    headers:
-      - key: 'Cache-Control'
-        value: 'no-cache'
-  - pattern: 'index.html'
+  - pattern: '**/index.html'
     headers:
       - key: 'Cache-Control'
         value: 'no-cache'
