@@ -149,6 +149,13 @@ the three-question, paste, demo, and rule extraction flows work exactly as
 before, at $0. Model files are not hosted on Amplify, so model downloads
 do not consume hosting credits.
 
+Measured status (2026-12-15): Whisper transcribed a synthetic Korean
+sample on this device with one error, 한불 where the sample said 환불.
+The Translator and Prompt APIs were unavailable in the tested browser,
+and the rule fallback produced the receipt as before. Translator and
+Prompt behaviour, the Whisper download size, and accuracy on real calls
+remain unmeasured, so no accuracy or speed claim is made for them.
+
 ## Run it
 
 Open `index.html` in any browser, or serve the folder with any static
@@ -161,8 +168,7 @@ The evaluation and engine tests live in [`tests/`](tests/) and are
 reproducible locally:
 
 ```bash
-cd tests
-npm test
+cd tests && npm ci && npm test
 ```
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
@@ -172,12 +178,17 @@ test suite passes **185/185** in total.
 ## Deploy with Amplify
 
 Connect this repository in the Amplify console (Host web app to GitHub).
-The frontend needs no build (Amplify Gen 3 / no-build setup): leave the
-install command empty, set the build command to `true`, and set the output
-directory to `.` (the repository root). The `amplify.yml` in this repo
-records the same no-build intent and limits the deploy artifacts to
-`index.html` and `customHttp.yml`, so tests, backend code, and docs are
-not published on the live site. Every push redeploys the live site at
+The frontend is one static page with no framework build. In the Amplify
+Gen 3 console, leave the install command empty, set the build command to
+`mkdir -p dist; cp index.html dist/; cp customHttp.yml dist/ || true`,
+and set the output directory to `dist`. Only `index.html` and
+`customHttp.yml` are copied into `dist`, so tests, backend code, and
+docs are not published on the live site. The `amplify.yml` in this repo
+records the same artifact limits, but the Gen 3 console ignored those
+artifact settings, so the console build command above is what actually
+limits the published files. A no-op build command with the repository
+root as the output directory would publish the whole repository,
+including tests and backend code. Every push redeploys the live site at
 https://callreceipt.amplify.app/ . The optional share-link backend is
 deployed separately from [`backend/`](backend/).
 
