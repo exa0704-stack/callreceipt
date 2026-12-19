@@ -2,9 +2,12 @@ import test from 'node:test';import assert from 'node:assert/strict';import {JSD
 import {indexHtml,addBusinessDays,parseDeadline,makeTapReceipt,reminderPromise,promiseToIcs,receiptUid,addFollowUpCall} from './engine.mjs';
 const dom=(url='https://x.example/?lang=en',setup)=>new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:setup});
 test('presets counts and verified numbers only',()=>{
- assert.equal((indexHtml.match(/\['[^']+','(?:card|bank|fintech|shop|telecom)'(?:,'[^']+')?\]/g)||[]).length,39);
- for(const n of ['1599-4905','1-800-935-9935','1-800-227-4825'])assert.ok(indexHtml.includes(n),n);
- assert.doesNotMatch(indexHtml,/카카오페이','fintech','\d|쿠팡','shop','\d|PayPal','fintech','\d/);
+ const presets=[...indexHtml.matchAll(/\['([^']+)','(?:card|bank|fintech|shop|telecom)'(?:,'([^']+)')?\]/g)];
+ assert.equal(presets.length,39);
+ assert.equal(presets.filter(x=>x[2]).length,33);
+ const nameOnly=presets.filter(x=>!x[2]).map(x=>x[1]).sort();
+ assert.deepEqual(nameOnly,['AT&T','Amazon','Citi','Verizon','Xfinity','네이버페이'].sort());
+ for(const n of ['1599-4905','1-800-935-9935','1-800-227-4825','1544-7000','1577-7011','1-800-432-1000','1-888-751-9000'])assert.ok(indexHtml.includes(n),n);
 });
 test('preset chip toggles into receipt',()=>{const d=dom();const doc=d.window.document;
  doc.querySelector('[data-preset="Chase"]').click();

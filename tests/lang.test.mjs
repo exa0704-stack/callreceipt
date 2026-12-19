@@ -191,10 +191,10 @@ test('lang build footer, noscript and load fallback', () => {
   const dom = makeDom('en');
   assert.equal(dom.window.__crReady, true);
   assert.equal(dom.window.document.getElementById('load-fallback').hidden, true);
-  assert.match(dom.window.document.querySelector('footer').textContent, /Version 6.2 · 2026-12-16/);
+  assert.match(dom.window.document.querySelector('footer').textContent, /Version 6.3 · 2026-12-20/);
   dom.window.close();
   const ko = makeDom('ko');
-  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.2 · 2026-12-16/);
+  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.3 · 2026-12-20/);
   ko.window.close();
 });
 
