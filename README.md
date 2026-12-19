@@ -16,8 +16,11 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 - **Three questions.** One question per screen. Answer what they will do, by
   when, and whether you got a case number. Optional company preset chips
-  cover 21 Korean and 18 US companies. Only verified numbers are filled
-  in (Toss, Chase, and Capital One); other presets fill the name only. No transcript and no typing
+  cover 21 Korean and 18 US companies. Numbers verified from official
+  company sites are filled in for 33 of the 39 presets. The other 6
+  (Citi, AT&T, Verizon, Amazon, Xfinity, and Naver Pay) fill the name
+  only, because no single official main number could be confirmed.
+  No transcript and no typing
   needed. You can also type the one sentence the agent promised.
 - **Paste a text/KakaoTalk message**. Customer-service SMS/alimtalk is parsed on-device, compared with the call promise, masked before storage/sharing, and links in the message are never opened.
 - **My receipts**. Saved only on this device with D-day/Open/Overdue/Resolved and delete.
@@ -86,7 +89,7 @@ version is the reliable way to check which version a phone loaded.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with Korean holidays for Korean text and US federal holidays for English text, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~139 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~140 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
