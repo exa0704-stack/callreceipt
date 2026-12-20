@@ -414,3 +414,54 @@ test('Korean telecom presets fill number and guidance both languages',()=>{
  assert.match(doc.querySelector('[data-preset="SKT"]').textContent,/SK Telecom \(SKT\)/);
  assert.match(doc.querySelector('[data-preset="LG U+"]').textContent,/LG Uplus \(LG U\+\)/);
  d.window.close();});
+test('preset matrix 42 x 2 languages x chip/list paths agree',()=>{
+ const presets=[...indexHtml.matchAll(/\['([^']+)','(?:card|bank|fintech|shop|telecom)'(?:,'([^']+)')?\]/g)].map(x=>({name:x[1],phone:x[2]||''}));
+ assert.equal(presets.length,42);
+ for(const lang of ['ko','en']){
+  const capture=doc=>({phone:doc.getElementById('v4-phone').value,
+   guidanceHidden:doc.getElementById('preset-guidance').hidden,
+   guidance:doc.getElementById('preset-guidance').textContent,
+   cardHidden:doc.getElementById('card-back-hint').hidden});
+  const chipDom=dom(`https://x.example/?lang=${lang}`);const cdoc=chipDom.window.document;
+  cdoc.getElementById('preset-more')?.click();cdoc.getElementById('preset-other')?.click();
+  const listDom=dom(`https://x.example/?lang=${lang}`);const ldoc=listDom.window.document;
+  ldoc.querySelector('[data-go="call"]').click();
+  for(const p of presets){
+   const chip=[...cdoc.querySelectorAll('[data-preset]')].find(b=>b.dataset.preset===p.name);
+   assert.ok(chip,`${lang} chip ${p.name}`);chip.click();
+   cdoc.querySelector('[data-go="call"]').click();
+   const viaChip=capture(cdoc);
+   const sel=ldoc.getElementById('v4-preset');sel.value=p.name;sel.dispatchEvent(new listDom.window.Event('change'));
+   const viaList=capture(ldoc);
+   assert.deepEqual(viaChip,viaList,`${lang} ${p.name}`);
+   assert.equal(viaChip.phone,p.phone,`${lang} ${p.name} phone`);
+   cdoc.querySelector('[data-screen="call"] [data-go="home"]').click();
+  }
+  chipDom.window.close();listDom.window.close();
+ }
+});
+test('SKT guidance does not claim free, complaint draft language note both ways',()=>{
+ assert.doesNotMatch(indexHtml,/guide_skt":"[^"]*(무료|free)/i);
+ const en=dom('https://x.example/?lang=en');const edoc=en.window.document;
+ edoc.getElementById('preset-other').click();
+ [...edoc.querySelectorAll('[data-preset]')].find(b=>b.dataset.preset==='쿠팡').click();
+ edoc.querySelector('[data-go="call"]').click();
+ assert.equal(edoc.getElementById('preset-guidance').hidden,false);
+ assert.match(edoc.getElementById('preset-guidance').textContent,/seller app listing/);
+ edoc.querySelector('[data-screen="call"] [data-go="home"]').click();
+ edoc.querySelector('[data-go="q1"]').click();edoc.querySelector('[data-v4what="refund"]').click();
+ edoc.querySelector('[data-v4when="nodate"]').click();edoc.getElementById('v4-case-no').click();
+ edoc.querySelector('[data-go="more"]').click();edoc.getElementById('v4-complaint').click();
+ assert.equal(edoc.getElementById('complaint-lang-note').hidden,false);
+ assert.match(edoc.getElementById('complaint-lang-note').textContent,/draft is in Korean/);
+ en.window.close();
+ const ko=dom('https://x.example/?lang=ko');const kdoc=ko.window.document;
+ kdoc.getElementById('preset-other').click();
+ [...kdoc.querySelectorAll('[data-preset]')].find(b=>b.dataset.preset==='Chase').click();
+ kdoc.querySelector('[data-go="q1"]').click();kdoc.querySelector('[data-v4what="refund"]').click();
+ kdoc.querySelector('[data-v4when="nodate"]').click();kdoc.getElementById('v4-case-no').click();
+ kdoc.querySelector('[data-go="more"]').click();kdoc.getElementById('v4-complaint').click();
+ assert.equal(kdoc.getElementById('complaint-lang-note').hidden,false);
+ assert.match(kdoc.getElementById('complaint-lang-note').textContent,/미국 기관 제출용이라 영어/);
+ ko.window.close();
+});
