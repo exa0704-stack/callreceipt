@@ -113,16 +113,19 @@ browser language is not used to pick the screen language. Korean text analysis i
 is basic. It covers common dates, case numbers, and promise wording in
 pasted messages. The footer shows the build version and date, and
 `customHttp.yml` asks the host not to cache `index.html`. Honest status:
-the live site was observed serving `Cache-Control: public, max-age=3`,
-so that request is not currently applied by the host. The footer build
-version is the reliable way to check which version a phone loaded.
+that file is committed, but Amplify Gen 3 did not apply it, and the live
+site was observed serving `Cache-Control: public, max-age=3`. A console
+custom-header setting may exist as another route, but that path has not
+been verified here, so no claim is made that it is impossible or free.
+The footer build version is the reliable way to check which version a
+phone loaded.
 
 ## How it works
 
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
-absolute dates, weekdays, business days with Korean holidays for Korean text and US federal holidays for English text, ranges, native
+absolute dates, weekdays, business days with Korean holidays or US federal holidays following the preset company's country when one was picked, and the text or screen language otherwise; holiday data runs through 2028, with 2028 Korean dates from Korea Astronomy and Space Science Institute provisional calendar data, not yet the official Wollyeok-yohang, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~147 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~149 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -139,7 +142,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **203/203**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **207/207**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 ## On-device AI (v6)
 
@@ -209,7 +212,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **203/203** in total.
+test suite passes **207/207** in total.
 
 ## Deploy with Amplify
 
