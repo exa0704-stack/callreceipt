@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, addFollowUpCall, normalizeReceipt, makeTapReceipt } from './engine.mjs';
+import { extract, parseDeadline, addBusinessDays, normalizeCaseNumber, englishSummary, followUpScript, addFollowUpCall, normalizeReceipt, makeTapReceipt, complaintDraft } from './engine.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const scenarios = JSON.parse(readFileSync(join(here, 'scenarios_ko.json'), 'utf8'));
@@ -140,4 +140,29 @@ test('3탭 영수증(quote null): 요약과 스크립트에 null 없음', () => 
   r = addFollowUpCall(r, { callDate: '2026-12-22', sentence: '그 다음 주 월요일로 연기하겠습니다.' });
   assert.doesNotMatch(englishSummary(r).join('\n'), /null/);
   assert.doesNotMatch(followUpScript(r, { callDate: '2026-12-15', today: '2026-12-23' }), /null/);
+});
+
+test('민원 초안: 한국 1372/금감원, 날짜·인용·연기·접수번호 없음 경고', () => {
+  let r = extract([{ text: '이번 주 금요일까지 환불해 드리겠습니다.' }], { callDate: '2026-12-14' });
+  r.company = '신한카드'; r.companyCountry = 'kr';
+  r = addFollowUpCall(r, { callDate: '2026-12-21', sentence: '다음 주 월요일로 연기하겠습니다.' });
+  const draft = complaintDraft(r, { callDate: '2026-12-14', today: '2026-12-29', lang: 'ko' });
+  assert.match(draft, /1372 소비자상담센터 또는 금융감독원/);
+  assert.match(draft, /회사: 신한카드/);
+  assert.match(draft, /첫 통화 날짜: 2026-12-14/);
+  assert.match(draft, /이번 주 금요일까지 환불해 드리겠습니다/);
+  assert.match(draft, /2026-12-18/);
+  assert.match(draft, /미뤄졌습니다/);
+  assert.match(draft, /접수번호를 받지 못했습니다/);
+  assert.doesNotMatch(draft, /null|undefined/);
+  const us = makeTapReceipt({ what: 'refund', due: '2026-12-23', callDate: '2026-12-20', company: 'Chase', companyCountry: 'us', caseNumber: 'CS-20418' });
+  const en = complaintDraft(us, { callDate: '2026-12-20', today: '2026-12-27', lang: 'en' });
+  assert.match(en, /CFPB/);
+  assert.match(en, /Company: Chase/);
+  assert.match(en, /Case number: CS-20418/);
+  assert.match(en, /2026-12-23/);
+  const noCase = complaintDraft(makeTapReceipt({ what: 'callback', due: null, callDate: '2026-12-20', company: 'Chase', companyCountry: 'us' }),
+    { callDate: '2026-12-20', today: '2026-12-27', lang: 'en' });
+  assert.match(noCase, /no case number was provided/i);
+  assert.match(noCase, /no exact date/i);
 });

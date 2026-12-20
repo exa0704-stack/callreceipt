@@ -357,3 +357,38 @@ test('callback label unified across Q1 receipt script calendar',()=>{
   if(lang==='en')assert.ok(doc.getElementById('script-preview').textContent.toLowerCase().includes(label.toLowerCase()),lang+' script'); // ko script names the topic only when overdue, covered above
   d.window.close();
  }});
+
+test('home chip fills phone and guidance like preset list (Shinhan Card, Coupang)',()=>{
+ const d=dom('https://x.example/?lang=ko');const doc=d.window.document;
+ doc.getElementById('preset-more').click();
+ doc.querySelector('[data-preset="신한카드"]').click();
+ doc.querySelector('[data-go="call"]').click();
+ assert.equal(doc.getElementById('v4-company').value,'신한카드');
+ assert.equal(doc.getElementById('v4-phone').value,'1544-7000');
+ assert.equal(doc.getElementById('card-back-hint').hidden,false);
+ doc.querySelector('[data-screen="call"] [data-go="home"]').click();
+ doc.querySelector('[data-preset="쿠팡"]').click();
+ doc.querySelector('[data-go="call"]').click();
+ assert.equal(doc.getElementById('v4-company').value,'쿠팡');
+ assert.equal(doc.getElementById('v4-phone').value,'1577-7011');
+ const g=doc.getElementById('preset-guidance');
+ assert.equal(g.hidden,false);assert.match(g.textContent,/판매자 앱/);
+ // toggling the chip off clears company and phone
+ doc.querySelector('[data-screen="call"] [data-go="home"]').click();
+ doc.querySelector('[data-preset="쿠팡"]').click();
+ doc.querySelector('[data-go="call"]').click();
+ assert.equal(doc.getElementById('v4-company').value,'');
+ assert.equal(doc.getElementById('v4-phone').value,'');
+ d.window.close();});
+test('English screen other-country chips show English name with Korean original',()=>{
+ const d=dom('https://x.example/?lang=en');const doc=d.window.document;
+ doc.getElementById('preset-other').click();
+ assert.match(doc.querySelector('[data-preset="쿠팡"]').textContent,/Coupang \(쿠팡\)/);
+ assert.match(doc.querySelector('[data-preset="신한카드"]').textContent,/Shinhan Card \(신한카드\)/);
+ const opts=[...doc.getElementById('v4-preset').options].map(o=>o.textContent);
+ assert.ok(opts.some(x=>x.includes('Coupang (쿠팡)')),opts.join('|'));
+ d.window.close();
+ const ko=dom('https://x.example/?lang=ko');const kdoc=ko.window.document;
+ kdoc.getElementById('preset-more').click();
+ assert.equal(kdoc.querySelector('[data-preset="쿠팡"]').textContent,'쿠팡');
+ ko.window.close();});

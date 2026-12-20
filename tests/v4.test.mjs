@@ -19,7 +19,7 @@ test('lang toggle en to ko',()=>{const d=dom();d.window.document.querySelector('
 test('home controls <=8 and no receipt actions visible',()=>{const d=dom();const home=d.window.document.querySelector('[data-screen="home"]');
  assert.ok([...home.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')).length<=8);
  assert.equal(d.window.document.querySelector('[data-screen="receipt"]').classList.contains('on'),false);d.window.close();});
-test('each screen controls <=8',()=>{const d=dom();for(const s of d.window.document.querySelectorAll('.v4-screen'))assert.ok([...s.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')).length<=8,s.dataset.screen);d.window.close();});
+test('each screen controls <=8 (more <=10 with complaint draft)',()=>{const d=dom();for(const s of d.window.document.querySelectorAll('.v4-screen'))assert.ok([...s.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')).length<=(s.dataset.screen==='more'?10:8),s.dataset.screen);d.window.close();});
 test('three questions to receipt',()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
  doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
  assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'),true);assert.match(doc.getElementById('v4-status').textContent,/Refund/);d.window.close();});

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { indexHtml } from './engine.mjs';
+import { indexHtml, followUpScript, promiseToIcs, googleCalendarUrl, makeTapReceipt } from './engine.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const scenarios = JSON.parse(readFileSync(join(here, 'scenarios_ko.json'), 'utf8'));
@@ -182,5 +182,53 @@ test('UI: tap receipt has no null quote, timeline included', () => {
   assert.match(result, /TIMELINE/);
   assert.doesNotMatch(result, /null|“”/);
   assert.doesNotMatch(document.getElementById('script-preview').textContent, /null/);
+  dom.window.close();
+});
+
+test('UI: demo WHAT_KO/WHAT_EN labels in script and calendar titles', () => {
+  const labels = {
+    ko: { refund: '환불', transfer_proof: '송금 오류 확인증', card_history: '결제·이용 내역', block_reason: '차단 사유', callback: '회신 전화' },
+    en: { refund: 'Refund', transfer_proof: 'Transfer error certificate', card_history: 'Payment history', block_reason: 'Reason for a block', callback: 'Call back' },
+  };
+  const whats = new Set(scenarios.flatMap((sc) => sc.gold.promises.map((x) => x.what)));
+  for (const what of whats) {
+    const r = makeTapReceipt({ what, due: '2026-12-18', callDate: '2026-12-14', company: 'Chase', companyCountry: 'us' });
+    assert.ok(followUpScript(r, { callDate: '2026-12-14', today: '2026-12-21', lang: 'ko' }).includes(labels.ko[what]),
+      `ko script label for ${what}`);
+    assert.ok(followUpScript(r, { callDate: '2026-12-14', today: '2026-12-21', lang: 'en' }).toLowerCase().includes(labels.en[what].toLowerCase()),
+      `en script label for ${what}`);
+    assert.ok(promiseToIcs(r.promises[0], { receipt: r, company: 'Chase' }).toLowerCase().includes(labels.en[what].toLowerCase()),
+      `ics summary label for ${what}`);
+    assert.ok(decodeURIComponent(googleCalendarUrl(r.promises[0], { company: 'Chase' }).replaceAll('+', ' ')).toLowerCase().includes(labels.en[what].toLowerCase()),
+      `google title label for ${what}`);
+  }
+});
+
+test('UI: complaint draft from More, copy button, no network', async () => {
+  const copied = [];
+  const dom = makeDom('https://callreceipt.example/?lang=ko', {
+    beforeParse(window) {
+      window.fetch = () => { throw new Error('network must not be used'); };
+      Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async (x) => copied.push(x) } });
+    },
+  });
+  const { document } = dom.window;
+  document.getElementById('preset-more').click();
+  document.querySelector('[data-preset="신한카드"]').click();
+  document.querySelector('[data-go="q1"]').click();
+  document.querySelector('[data-v4what="refund"]').click();
+  document.querySelector('[data-v4when="nodate"]').click();
+  document.getElementById('v4-case-no').click();
+  document.querySelector('[data-go="more"]').click();
+  assert.equal(document.getElementById('complaint-wrap').hidden, true);
+  document.getElementById('v4-complaint').click();
+  assert.equal(document.getElementById('complaint-wrap').hidden, false);
+  const draft = document.getElementById('complaint-preview').textContent;
+  assert.match(draft, /1372/);
+  assert.match(draft, /신한카드/);
+  assert.match(draft, /접수번호를 받지 못했습니다/);
+  document.getElementById('v4-complaint-copy').click();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(copied[0], draft);
   dom.window.close();
 });

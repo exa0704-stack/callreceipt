@@ -3,13 +3,13 @@
 Reproducible tests for the shipped single-page app in [`../index.html`](../index.html).
 They test the code that is actually deployed, nothing here copies the engine:
 
-- **`extract.test.mjs`** (30 tests), unit tests. `engine.mjs` slices the inline
+- **`extract.test.mjs`** (31 tests), unit tests. `engine.mjs` slices the inline
   `<script>` in `../index.html` at the `const SCENARIOS` marker and evaluates only
   the DOM-free engine part before it (`extract`, `parseDeadline`,
   `addBusinessDays`, `normalizeCaseNumber`, `englishSummary`, `followUpScript`).
   3 unit cases (business days, deadline parsing, case-number normalization) +
   the 20 gold scenarios, checking flags and case number.
-- **`ui.test.mjs`** (25 tests), end-to-end through the v5 screens. Loads
+- **`ui.test.mjs`** (28 tests), end-to-end through the v5 screens. Loads
   `../index.html` in [jsdom](https://github.com/jsdom/jsdom), opens each demo
   example, and reads the flags and case number back out of the rendered
   receipt, plus one-sentence and follow-up-call (timeline / old-share-link)
@@ -39,6 +39,10 @@ They test the code that is actually deployed, nothing here copies the engine:
   rejected), the experimental recording screen and its
   editable fallback, the Whisper worker source, and the honest footer.
   No real model is downloaded in tests.
+- **`holdout.test.mjs`** (1 test), the 10 synthetic holdout dialogues in
+  `holdout.json`, written with gold flags before the engine was run on
+  them. The test reports accuracy (first run 9/10 exact) and the engine
+  is not tuned to this set.
 - **`scenarios_ko.json`**, the 20 synthetic Korean call scenarios with gold
   `flags` / `case_number` (copied from the original kit's
   `data/scenarios_ko.json`).
@@ -56,8 +60,8 @@ npm test      # unit + UI
 Or separately:
 
 ```sh
-npm run test:unit   # 30/30
-npm run test:ui     # 26/26
+npm run test:unit   # 31/31
+npm run test:ui     # 28/28
 ```
 
 ## Expected output
@@ -65,14 +69,14 @@ npm run test:ui     # 26/26
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 211
+ℹ tests 217
 ℹ suites 0
-ℹ pass 211
+ℹ pass 217
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **211/211 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
+i.e. **217/217 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.
