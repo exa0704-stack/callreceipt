@@ -133,3 +133,76 @@ test('card hint and name-only guidance on call screen',()=>{
 test('google calendar note warns about duplicate events',()=>{
  const d=dom();assert.match(d.window.document.querySelector('[data-screen="more"]').textContent,/Remove the old event/);d.window.close();
  const ko=dom('https://x.example/?lang=ko');assert.match(ko.window.document.querySelector('[data-screen="more"]').textContent,/옛 일정은 지워/);ko.window.close();});
+test('sequence counter: no-date receipt postponed to dated',()=>{
+ const a=makeTapReceipt({what:'refund',due:null,callDate:'2026-12-20',company:'Chase'});
+ const p0=reminderPromise(a,{callDate:'2026-12-20',locale:'en'});
+ const ics0=promiseToIcs(p0,{receipt:a,company:'Chase'});
+ assert.match(ics0,/SEQUENCE:0/);assert.match(ics0,/DTSTART:20261223T090000/);
+ const b=addFollowUpCall(a,{callDate:'2026-12-20',sentence:'We will process your refund within 7 business days.'});
+ assert.equal(b.changeCount,1);
+ const p1=reminderPromise(b,{callDate:'2026-12-20',locale:'en'});
+ const ics1=promiseToIcs(p1,{receipt:b,company:'Chase'});
+ assert.equal(receiptUid(a,p0),receiptUid(b,p1));
+ assert.match(ics1,/SEQUENCE:1/);assert.match(ics1,/DTSTART:20261231T090000/);});
+test('sequence counter: dated then postponed without date asks again',()=>{
+ const a=makeTapReceipt({what:'refund',due:'2026-12-23',callDate:'2026-12-20',company:'Chase'});
+ const b=addFollowUpCall(a,{callDate:'2026-12-20',sentence:'We will process your refund within 7 business days.'});
+ assert.equal(b.changeCount,1);
+ const c=addFollowUpCall(b,{callDate:'2026-12-30',sentence:'We will process your refund as soon as possible.'});
+ assert.equal(c.changeCount,2);
+ assert.ok(c.flags.includes('NO_DEADLINE'));assert.ok(c.flags.includes('PROMISE_CHANGED'));
+ const p=reminderPromise(c,{callDate:'2026-12-20',locale:'en'});
+ assert.equal(p.followUpReminder,true);
+ // 3 business days after the 2026-12-30 follow-up call, skipping Jan 1.
+ assert.equal(p.due,'2027-01-05');
+ const ics=promiseToIcs(p,{receipt:c,company:'Chase'});
+ assert.match(ics,/SEQUENCE:2/);assert.match(ics,/DTSTART:20270105T090000/);
+ assert.doesNotMatch(ics,/DTSTART:20261231/);});
+test('google warning shown once after adding in more screen',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
+ doc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ doc.getElementById('v4-google').click();
+ const text=doc.querySelector('[data-screen="more"]').textContent;
+ assert.equal(text.split('Remove the old event').length-1,1);d.window.close();});
+test('english script opening line is natural',()=>{
+ const r=makeTapReceipt({what:'refund',due:null,callDate:'2026-12-20',company:'Chase'});
+ const script=followUpScript(r,{callDate:'2026-12-20',today:'2026-12-24',lang:'en'});
+ assert.match(script,/^Hello, I am calling again about the case from 2026-12-20\./);
+ assert.doesNotMatch(script,/calling about my call/);
+ assert.doesNotMatch(script,/[가-힣]/);});
+test('Bank of America deposit versus credit card guidance',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="call"]').click();const sel=doc.getElementById('v4-preset');
+ sel.value='Bank of America';sel.dispatchEvent(new d.window.Event('change'));
+ assert.equal(doc.getElementById('v4-phone').value,'1-800-432-1000');
+ assert.match(doc.getElementById('preset-guidance').textContent,/deposit accounts/);
+ assert.match(doc.getElementById('preset-guidance').textContent,/800-421-2110/);
+ d.window.close();
+ const ko=dom('https://x.example/?lang=ko');const kdoc=ko.window.document;
+ kdoc.querySelector('[data-go="call"]').click();const ksel=kdoc.getElementById('v4-preset');
+ ksel.value='Bank of America';ksel.dispatchEvent(new ko.window.Event('change'));
+ assert.match(kdoc.getElementById('preset-guidance').textContent,/예금 계좌용/);
+ assert.match(kdoc.getElementById('preset-guidance').textContent,/800-421-2110/);
+ ko.window.close();});
+test('holiday separation: MLK Day skipped in English only',()=>{
+ // 2027-01-15 is Friday; +1 business day: en skips MLK Mon 2027-01-18, ko does not.
+ assert.equal(addBusinessDays('2027-01-15',1,'en'),'2027-01-19');
+ assert.equal(addBusinessDays('2027-01-15',1,'ko'),'2027-01-18');});
+test('tap postponement increments stored change counter',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="nodate"]').click();doc.getElementById('v4-case-no').click();
+ const saved=()=>JSON.parse(d.window.localStorage.getItem('cr-receipts')).at(-1).receipt;
+ assert.equal(saved().changeCount,0);
+ doc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ doc.getElementById('v4-postponed').click();
+ doc.querySelector('[data-v4when="7bd"]').click();
+ assert.equal(saved().changeCount,1);
+ doc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ doc.getElementById('v4-postponed').click();
+ doc.querySelector('[data-v4when="nodate"]').click();
+ assert.equal(saved().changeCount,2);
+ assert.ok(saved().flags.includes('NO_DEADLINE'));
+ d.window.close();});
