@@ -41,8 +41,9 @@ They test the code that is actually deployed, nothing here copies the engine:
   No real model is downloaded in tests.
 - **`holdout.test.mjs`** (1 test), the 10 synthetic holdout dialogues in
   `holdout.json`, written with gold flags before the engine was run on
-  them. The test reports accuracy (first run 9/10 exact) and the engine
-  is not tuned to this set.
+  them. The test reports accuracy (first run 9/10 exact; after the v7.2
+  English case-number fix the same set is 10/10 exact, which is no
+  longer a holdout result).
 - **`scenarios_ko.json`**, the 20 synthetic Korean call scenarios with gold
   `flags` / `case_number` (copied from the original kit's
   `data/scenarios_ko.json`).
@@ -69,14 +70,14 @@ npm run test:ui     # 28/28
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 217
+ℹ tests 220
 ℹ suites 0
-ℹ pass 217
+ℹ pass 220
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **217/217 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
+i.e. **220/220 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.

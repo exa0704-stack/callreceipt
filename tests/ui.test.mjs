@@ -224,11 +224,28 @@ test('UI: complaint draft from More, copy button, no network', async () => {
   document.getElementById('v4-complaint').click();
   assert.equal(document.getElementById('complaint-wrap').hidden, false);
   const draft = document.getElementById('complaint-preview').textContent;
-  assert.match(draft, /1372/);
+  assert.match(draft, /금융감독원/);
   assert.match(draft, /신한카드/);
   assert.match(draft, /접수번호를 받지 못했습니다/);
   document.getElementById('v4-complaint-copy').click();
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(copied[0], draft);
+  dom.window.close();
+});
+
+test('UI: complaint button hidden before due date, shown when no date; English preset company name', () => {
+  const dom = makeDom('https://callreceipt.example/?lang=en');
+  const { document } = dom.window;
+  document.getElementById('preset-other').click();
+  document.querySelector('[data-preset="쿠팡"]').click();
+  assert.equal(document.getElementById('v4-company').value, 'Coupang');
+  document.querySelector('[data-go="q1"]').click();
+  document.querySelector('[data-v4what="refund"]').click();
+  document.querySelector('[data-v4when="7bd"]').click();
+  document.getElementById('v4-case-no').click();
+  assert.match(document.getElementById('v4-result').textContent, /Coupang/);
+  assert.doesNotMatch(document.getElementById('v4-result').textContent, /쿠팡/);
+  document.querySelector('[data-go="more"]').click();
+  assert.equal(document.getElementById('v4-complaint').hidden, true);
   dom.window.close();
 });

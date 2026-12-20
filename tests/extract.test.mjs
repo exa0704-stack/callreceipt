@@ -142,17 +142,20 @@ test('3탭 영수증(quote null): 요약과 스크립트에 null 없음', () => 
   assert.doesNotMatch(followUpScript(r, { callDate: '2026-12-15', today: '2026-12-23' }), /null/);
 });
 
-test('민원 초안: 한국 1372/금감원, 날짜·인용·연기·접수번호 없음 경고', () => {
+test('민원 초안: 한국 금융=금융감독원, 날짜·인용·변경·접수번호 없음 경고', () => {
   let r = extract([{ text: '이번 주 금요일까지 환불해 드리겠습니다.' }], { callDate: '2026-12-14' });
   r.company = '신한카드'; r.companyCountry = 'kr';
   r = addFollowUpCall(r, { callDate: '2026-12-21', sentence: '다음 주 월요일로 연기하겠습니다.' });
   const draft = complaintDraft(r, { callDate: '2026-12-14', today: '2026-12-29', lang: 'ko' });
-  assert.match(draft, /1372 소비자상담센터 또는 금융감독원/);
+  assert.match(draft, /금융감독원 제출용/);
+  assert.doesNotMatch(draft, /1372/);
   assert.match(draft, /회사: 신한카드/);
   assert.match(draft, /첫 통화 날짜: 2026-12-14/);
   assert.match(draft, /이번 주 금요일까지 환불해 드리겠습니다/);
   assert.match(draft, /2026-12-18/);
-  assert.match(draft, /미뤄졌습니다/);
+  assert.match(draft, /약속이 처음 안내에서 1차례 바뀌었습니다/);
+  assert.match(draft, /환불을 2026-12-18까지/);
+  assert.doesNotMatch(draft, /을\(를\)/);
   assert.match(draft, /접수번호를 받지 못했습니다/);
   assert.doesNotMatch(draft, /null|undefined/);
   const us = makeTapReceipt({ what: 'refund', due: '2026-12-23', callDate: '2026-12-20', company: 'Chase', companyCountry: 'us', caseNumber: 'CS-20418' });
@@ -165,4 +168,38 @@ test('민원 초안: 한국 1372/금감원, 날짜·인용·연기·접수번호
     { callDate: '2026-12-20', today: '2026-12-27', lang: 'en' });
   assert.match(noCase, /no case number was provided/i);
   assert.match(noCase, /no exact date/i);
+});
+
+test('English case number: "number is X" patterns never extract the word number', () => {
+  const cases = [
+    ['Your case number is 48213.', '48213'],
+    ['Your reference number is AB12345.', 'AB12345'],
+    ['Your ticket number is 7781.', '7781'],
+    ['Case number: CD-9988', 'CD-9988'],
+    ['Your confirmation number is XY-2026-88.', 'XY-2026-88'],
+    ['Your case number is CD-9988.', 'CD-9988'],
+  ];
+  for (const [text, want] of cases) {
+    const r = extract([{ text }], { callDate: '2026-12-20' });
+    assert.equal(r.caseNumber, want, text);
+  }
+});
+
+test('민원 초안 기관: 회사 종류별 (FCC/FTC/1372/통신분쟁조정위원회) + 조사', () => {
+  const mk = (company, country, lang) => complaintDraft(
+    makeTapReceipt({ what: 'callback', due: null, callDate: '2026-12-20', company, companyCountry: country }),
+    { callDate: '2026-12-20', today: '2026-12-27', lang });
+  assert.match(mk('T-Mobile', 'us', 'en'), /for the FCC/);
+  assert.doesNotMatch(mk('T-Mobile', 'us', 'en'), /CFPB/);
+  assert.match(mk('Amazon', 'us', 'en'), /FTC or your state attorney general/);
+  assert.match(mk('쿠팡', 'kr', 'ko'), /1372 소비자상담센터 제출용/);
+  assert.doesNotMatch(mk('쿠팡', 'kr', 'ko'), /금융감독원/);
+  const telecom = complaintDraft(
+    { ...makeTapReceipt({ what: 'refund', due: null, callDate: '2026-12-20', company: '어떤통신사', companyCountry: 'kr' }), companyCategory: 'telecom' },
+    { callDate: '2026-12-20', today: '2026-12-27', lang: 'ko' });
+  assert.match(telecom, /통신분쟁조정위원회 제출용/);
+  const callback = complaintDraft(
+    makeTapReceipt({ what: 'callback', due: '2026-12-23', callDate: '2026-12-20', company: '쿠팡', companyCountry: 'kr' }),
+    { callDate: '2026-12-20', today: '2026-12-27', lang: 'ko' });
+  assert.match(callback, /회신 전화를 2026-12-23까지/);
 });

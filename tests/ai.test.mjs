@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom';
 import { indexHtml, extract, parseAiGate, mergeAiSuggestions, numberedSentences, aiWeakReceipt, withTimeout } from './engine.mjs';
 
 const C = '2026-12-15';
+const VERSION = indexHtml.match(/"build_version":"Version ([0-9.]+)"/)[1];
 const TEXT = [
   '환불이 아직 안 들어왔어요.',
   '담당 부서에서 확인한 뒤 다음 주 화요일까지 환불을 마치도록 하겠습니다.',
@@ -312,11 +313,11 @@ test('footer states the honest AI boundary in both languages', () => {
   const ko = domWith('ko', {});
   assert.match(ko.window.document.querySelector('footer').textContent,
     /서버 AI는 쓰지 않아요\. AI는 이 기기 안에서만 동작하고, 결과는 규칙으로 다시 확인해요/);
-  assert.match(ko.window.document.querySelector('footer').textContent, /버전 7.0/);
+  assert.ok(ko.window.document.querySelector('footer').textContent.includes(`버전 ${VERSION}`));
   ko.window.close();
   const en = domWith('en', {});
   assert.match(en.window.document.querySelector('footer').textContent,
     /No server AI is used\. AI runs only on this device, and rules check every result/);
-  assert.match(en.window.document.querySelector('footer').textContent, /Version 7.0/);
+  assert.ok(en.window.document.querySelector('footer').textContent.includes(`Version ${VERSION}`));
   en.window.close();
 });
