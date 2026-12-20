@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { indexHtml, extract } from './engine.mjs';
+import { indexHtml, extract, parseSms } from './engine.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dict = JSON.parse(indexHtml.match(/const I18N=(\{[\s\S]*?\});\n/)[1]);
@@ -191,10 +191,12 @@ test('lang build footer, noscript and load fallback', () => {
   const dom = makeDom('en');
   assert.equal(dom.window.__crReady, true);
   assert.equal(dom.window.document.getElementById('load-fallback').hidden, true);
-  assert.match(dom.window.document.querySelector('footer').textContent, /Version 6.7 · 2026-12-20/);
+  assert.match(dom.window.document.querySelector('footer').textContent, /Version 6.8 · 2026-12-20/);
+  assert.match(dom.window.document.querySelector('footer').textContent, /Demo video \(v6\.2 screen\)/);
   dom.window.close();
   const ko = makeDom('ko');
-  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.7 · 2026-12-20/);
+  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.8 · 2026-12-20/);
+  assert.match(ko.window.document.querySelector('footer').textContent, /데모 영상 \(v6\.2 화면\)/);
   ko.window.close();
 });
 
@@ -251,4 +253,29 @@ test('deploy artifacts: only index.html and customHttp.yml', () => {
   assert.match(yml, /- customHttp\.yml/);
   assert.doesNotMatch(yml, /\*\*\/\*/);
   assert.doesNotMatch(yml, /tests|backend|docs/);
+});
+
+test('what labels: engine meanings in both languages, charge dispute separate', () => {
+  assert.equal(dict.ko.transfer_proof, '송금 오류 확인증');
+  assert.equal(dict.en.transfer_proof, 'Transfer error certificate');
+  assert.equal(dict.ko.card_history, '결제·이용 내역');
+  assert.equal(dict.en.card_history, 'Payment history');
+  assert.equal(dict.ko.block_reason, '차단 사유');
+  assert.equal(dict.en.block_reason, 'Reason for a block');
+  assert.equal(dict.ko.charge_dispute, '결제 이의제기');
+  assert.equal(dict.en.charge_dispute, 'Charge dispute');
+  for (const lang of ['ko', 'en']) {
+    const dom = makeDom(lang);
+    const opts = [...dom.window.document.querySelectorAll('[data-v4what]')];
+    assert.deepEqual(opts.map((b) => b.dataset.v4what),
+      ['refund', 'charge_dispute', 'transfer_proof', 'card_history', 'block_reason', 'callback', 'other']);
+    assert.equal(opts[1].textContent, dict[lang].charge_dispute);
+    dom.window.close();
+  }
+  const ko = extract([{ text: '결제 이의제기 결과를 내일까지 알려 드리겠습니다.' }], { callDate: '2027-01-04' });
+  assert.equal(ko.promises[0].what, 'charge_dispute');
+  const en = parseSms('[Chase] Your charge dispute will be reviewed within 7 days. Ref CD-1234', { receivedDate: '2026-12-15' });
+  assert.equal(en.what, 'charge_dispute');
+  const koSms = parseSms('[민트페이] 결제 이의제기가 접수되었습니다. 처리예정일: 2026.12.18', { receivedDate: '2026-12-15' });
+  assert.equal(koSms.what, 'charge_dispute');
 });

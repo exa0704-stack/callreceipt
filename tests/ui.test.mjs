@@ -55,6 +55,23 @@ test('UI: demo dropdown labels have no undefined in either language', () => {
   }
 });
 
+test('UI: all 20 demo receipts show the want label matching the customer request', () => {
+  const wantKo = { refund: '환불', transfer_proof: '송금 오류 확인증', card_history: '결제·이용 내역', block_reason: '차단 사유' };
+  for (const sc of scenarios) {
+    const dom = makeDom('https://callreceipt.example/?lang=ko');
+    const { document } = dom.window;
+    document.querySelector('[data-go="demo"]').click();
+    document.getElementById('v4-scenario').value = sc.id;
+    document.getElementById('v4-demo-go').click();
+    const out = document.getElementById('v4-result').textContent;
+    assert.equal(sc.gold.requests[0].what, sc.case, `${sc.id} gold request key`);
+    assert.ok(out.includes(`내가 원한 것 · ${wantKo[sc.case]}`),
+      `${sc.id}: want label should be ${wantKo[sc.case]}, got: ${out.slice(0, 300)}`);
+    assert.doesNotMatch(out, /내가 원한 것 · (결제 이의제기|계정·카드 문제|카드 정지)/, sc.id);
+    dom.window.close();
+  }
+});
+
 test('UI: one sentence makes receipt + hangup guidance + Google Calendar', () => {
   const opened = [];
   const dom = makeDom('https://callreceipt.example/?lang=en#evidence', {

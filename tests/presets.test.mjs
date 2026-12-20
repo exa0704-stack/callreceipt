@@ -49,9 +49,9 @@ test('US holidays for English business days',()=>{
 test('Korean holidays still for Korean business days',()=>{
  assert.equal(parseDeadline('3영업일 이내','2027-01-14').due,'2027-01-19');
  assert.equal(addBusinessDays('2027-02-05',1,'ko'),'2027-02-10');});
-test('English Q1 labels are US friendly',()=>{const d=dom();const q=d.window.document.querySelector('[data-screen="q1"]').textContent;
- assert.match(q,/Charge dispute/);assert.match(q,/Account or card issue/);assert.match(q,/Card blocked/);
- assert.doesNotMatch(q,/Transfer certificate|Reason for a block/);d.window.close();});
+test('English Q1 labels match engine meanings',()=>{const d=dom();const q=d.window.document.querySelector('[data-screen="q1"]').textContent;
+ assert.match(q,/Charge dispute/);assert.match(q,/Transfer error certificate/);assert.match(q,/Payment history/);assert.match(q,/Reason for a block/);
+ assert.doesNotMatch(q,/Account or card issue|Card blocked/);d.window.close();});
 test('receipts list shows all',()=>{const d=dom('https://x.example/?lang=en',w=>{
  const items=Array.from({length:9},(_,i)=>({key:'k'+i,callDate:'2026-12-15',receipt:{v:2,company:'Co'+i,status:'open',callDate:'2026-12-15',caseNumber:null,requests:[],promises:[{what:'refund',due:'2026-12-20',status:'final',quote:null,callDate:'2026-12-15',callIndex:1}],refusals:[],flags:[],calls:[{id:'c1',date:'2026-12-15',callDate:'2026-12-15',sources:['tap'],requests:[],promises:[],caseNumber:null,refusals:[]}]}}));
  w.localStorage.setItem('cr-receipts',JSON.stringify(items));});
@@ -218,6 +218,7 @@ test('resolved dated postponed receipt ICS cancels same event',()=>{
  assert.match(ics,/METHOD:CANCEL\r\nBEGIN:VEVENT/);
  assert.match(ics,/STATUS:CANCELLED/);assert.match(ics,/SEQUENCE:2/);
  assert.match(ics,/DTSTART:20261231T090000/);assert.doesNotMatch(ics,/BEGIN:VALARM/);
+ assert.match(ics,/SUMMARY:Cancelled: Chase: Check the refund promise/);
  assert.equal(ics.match(/UID:[^\r]+/)[0],before.match(/UID:[^\r]+/)[0]);});
 test('resolved no-date postponed receipt ICS cancels ask-again event',()=>{
  const a=makeTapReceipt({what:'refund',due:'2026-12-23',callDate:'2026-12-20',company:'Chase'});
@@ -228,6 +229,7 @@ test('resolved no-date postponed receipt ICS cancels ask-again event',()=>{
  const ics=promiseToIcs(reminderPromise(done,{callDate:'2026-12-20',locale:'en'}),{receipt:done,company:'Chase'});
  assert.match(ics,/METHOD:CANCEL/);assert.match(ics,/STATUS:CANCELLED/);
  assert.match(ics,/SEQUENCE:3/);assert.match(ics,/DTSTART:20270105T090000/);
+ assert.match(ics,/SUMMARY:Cancelled: Chase: Ask for the date again/);
  assert.doesNotMatch(ics,/BEGIN:VALARM/);
  assert.equal(ics.match(/UID:[^\r]+/)[0],before.match(/UID:[^\r]+/)[0]);});
 test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
@@ -249,9 +251,10 @@ test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
  doc.getElementById('v4-ics').click();
  const ics=await new Promise((res,rej)=>{const fr=new d.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(d.window.__icsBlob);});
  assert.match(ics,/METHOD:CANCEL/);assert.match(ics,/STATUS:CANCELLED/);assert.match(ics,/SEQUENCE:2/);
+ assert.match(ics,/SUMMARY:Cancelled: Check the refund promise/);
  assert.match(doc.getElementById('v4-more-out').textContent,/cancels the event/);
  d.window.close();
- const ko=dom('https://x.example/?lang=ko');const kdoc=ko.window.document;
+ const ko=dom('https://x.example/?lang=ko',w=>{w.URL.createObjectURL=blob=>{w.__icsBlob=blob;return 'blob:test';};w.URL.revokeObjectURL=()=>{};});const kdoc=ko.window.document;
  kdoc.querySelector('[data-go="q1"]').click();kdoc.querySelector('[data-v4what="refund"]').click();
  kdoc.querySelector('[data-v4when="3bd"]').click();kdoc.getElementById('v4-case-no').click();
  kdoc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
@@ -260,6 +263,10 @@ test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
  assert.equal(kdoc.getElementById('resolved-calendar-note').hidden,false);
  assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/같은 일정을 취소/);
  assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/Google 캘린더에 넣은 일정은 직접 지워/);
+ kdoc.getElementById('v4-ics').click();
+ const kics=await new Promise((res,rej)=>{const fr=new ko.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(ko.window.__icsBlob);});
+ assert.match(kics,/SUMMARY:취소됨: 환불 약속 확인/);
+ assert.doesNotMatch(kics,/SUMMARY:날짜를 다시 물어보기/);
  ko.window.close();});
 test('Chase personal banking versus credit card guidance',()=>{
  const d=dom();const doc=d.window.document;
@@ -277,13 +284,12 @@ test('Chase personal banking versus credit card guidance',()=>{
  ko.window.close();});
 test('option keys mean the same in Korean and English',()=>{
  const en=dom();const eq=en.window.document.querySelector('[data-screen="q1"]').textContent;
- assert.match(eq,/Charge dispute/);assert.match(eq,/Account or card issue/);assert.match(eq,/Card blocked/);en.window.close();
+ assert.match(eq,/Charge dispute/);assert.match(eq,/Transfer error certificate/);assert.match(eq,/Payment history/);assert.match(eq,/Reason for a block/);en.window.close();
  const ko=dom('https://x.example/?lang=ko');const kq=ko.window.document.querySelector('[data-screen="q1"]').textContent;
- assert.match(kq,/결제 이의제기/);assert.match(kq,/계정·카드 문제/);assert.match(kq,/카드 정지/);
- assert.doesNotMatch(kq,/송금 오류 확인증|카드 이용내역|차단 사유/);ko.window.close();
+ assert.match(kq,/결제 이의제기/);assert.match(kq,/송금 오류 확인증/);assert.match(kq,/결제·이용 내역/);assert.match(kq,/차단 사유/);ko.window.close();
  const r=makeTapReceipt({what:'transfer_proof',due:null,callDate:'2026-12-20',company:'Chase'});
  const script=followUpScript(r,{callDate:'2026-12-20',today:'2026-12-24',lang:'ko'});
- assert.match(script,/결제 이의제기/);assert.doesNotMatch(script,/송금 오류 확인증/);});
+ assert.match(script,/송금 오류 확인증/);assert.doesNotMatch(script,/결제 이의제기/);});
 test('business days follow preset company country, not screen language',()=>{
  const kr=makeTapReceipt({what:'refund',due:null,callDate:'2027-02-05',company:'신한카드',companyCountry:'kr'});
  assert.equal(kr.companyCountry,'kr');

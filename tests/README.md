@@ -57,7 +57,7 @@ Or separately:
 
 ```sh
 npm run test:unit   # 30/30
-npm run test:ui     # 25/25
+npm run test:ui     # 26/26
 ```
 
 ## Expected output
@@ -65,14 +65,14 @@ npm run test:ui     # 25/25
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 207
+ℹ tests 209
 ℹ suites 0
-ℹ pass 207
+ℹ pass 209
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **207/207 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
+i.e. **209/209 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.
