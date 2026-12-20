@@ -100,8 +100,8 @@ test('UI G2: 재통화 추가, 타임라인 Call 1/2 + PROMISE_CHANGED + 스크�
   assert.match(result, /Call 1 · 2026-12-15/);
   assert.match(result, /Call 2 · 2026-12-22/);
   assert.match(result, /The promise changed/);
-  assert.match(document.getElementById('script-preview').textContent, /2026-12-15 통화에서는/);
-  assert.match(document.getElementById('script-preview').textContent, /2026-12-22 통화에서는/);
+  assert.match(document.getElementById('script-preview').textContent, /On 2026-12-15, I was told/);
+  assert.match(document.getElementById('script-preview').textContent, /On 2026-12-22, I was told/);
   dom.window.close();
 });
 

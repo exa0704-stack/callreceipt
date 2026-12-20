@@ -56,3 +56,80 @@ test('receipts list shows all',()=>{const d=dom('https://x.example/?lang=en',w=>
  w.localStorage.setItem('cr-receipts',JSON.stringify(items));});
  const doc=d.window.document;doc.querySelector('[data-go="list"]').click();
  assert.equal(doc.querySelectorAll('[data-open]').length,9);d.window.close();});
+import {followUpScript,googleCalendarUrl} from './engine.mjs';
+test('English Chase flow script is English with no Hangul',()=>{
+ const r=makeTapReceipt({what:'refund',due:'2026-12-23',callDate:'2026-12-20',company:'Chase'});
+ const script=followUpScript(r,{callDate:'2026-12-20',today:'2026-12-24',lang:'en'});
+ assert.doesNotMatch(script,/[가-힣]/);
+ assert.match(script,/2026-12-20/);assert.match(script,/2026-12-23/);
+ assert.match(script,/exact completion date and a case number/);
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-preset="Chase"]').click();
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="3bd"]').click();doc.getElementById('v4-case-no').click();
+ const ui=doc.getElementById('script-preview').textContent;
+ assert.doesNotMatch(ui,/[가-힣]/);assert.match(ui,/Hello, I am calling/);d.window.close();});
+test('hidden attribute wins over button display',()=>{
+ assert.match(indexHtml,/\[hidden\]\{display:none!important\}/);
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="nodate"]').click();doc.getElementById('v4-case-no').click();
+ const btn=doc.getElementById('v4-ai-find');
+ assert.equal(btn.hidden,true);
+ assert.equal(d.window.getComputedStyle(btn).display,'none');d.window.close();});
+test('different receipts get different calendar UIDs',()=>{
+ const a=makeTapReceipt({what:'refund',due:null,callDate:'2026-12-20'});
+ const b=makeTapReceipt({what:'refund',due:'2026-12-23',callDate:'2026-12-20'});
+ assert.ok(a.id&&b.id&&a.id!==b.id);
+ assert.notEqual(receiptUid(a,a.promises[0]),receiptUid(b,b.promises[0]));});
+test('warnings shown once and next step heading',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="nodate"]').click();doc.getElementById('v4-case-no').click();
+ const text=doc.querySelector('[data-screen="receipt"]').textContent;
+ assert.equal(text.split('No date was promised').length-1,1);
+ assert.equal(text.split('No case number yet').length-1,1);
+ assert.match(text,/Next step/);assert.doesNotMatch(text,/Before you hang up/);d.window.close();});
+test('calendar wording for dated and no-date reminders',()=>{
+ const dated=makeTapReceipt({what:'refund',due:'2026-12-23',callDate:'2026-12-20',company:'Chase'});
+ const ics=promiseToIcs(dated.promises[0],{receipt:dated,company:'Chase'});
+ assert.match(ics,/SUMMARY:Chase: Check the refund promise/);
+ const nodate=makeTapReceipt({what:'refund',due:null,callDate:'2026-12-20'});
+ const p=reminderPromise(nodate,{callDate:'2026-12-20',locale:'en'});
+ const ics2=promiseToIcs(p,{receipt:nodate});
+ assert.doesNotMatch(ics2,/promised deadline.*has passed/i);
+ assert.match(ics2,/No date was promised on the call/);
+ const url=decodeURIComponent(googleCalendarUrl(p,{}).replaceAll('+',' '));
+ assert.doesNotMatch(url,/has passed/);assert.match(url,/Ask for the date again/);});
+test('card hint and name-only guidance on call screen',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="call"]').click();
+ const sel=doc.getElementById('v4-preset');
+ for(const name of ['U.S. Bank','PNC','TD Bank','Venmo']){
+  sel.value=name;sel.dispatchEvent(new d.window.Event('change'));
+  assert.equal(doc.getElementById('card-back-hint').hidden,false,name);}
+ sel.value='Citi';sel.dispatchEvent(new d.window.Event('change'));
+ assert.match(doc.getElementById('preset-guidance').textContent,/number on your card or bill/);
+ assert.equal(doc.getElementById('v4-phone').value,'');
+ sel.value='Amazon';sel.dispatchEvent(new d.window.Event('change'));
+ assert.match(doc.getElementById('preset-guidance').textContent,/calls you back from Contact us/);
+ sel.value='AT&T';sel.dispatchEvent(new d.window.Event('change'));
+ assert.match(doc.getElementById('preset-guidance').textContent,/Wireless: 800-331-0500/);
+ assert.match(doc.getElementById('preset-guidance').textContent,/Internet: 800-288-2020/);
+ sel.value='Verizon';sel.dispatchEvent(new d.window.Event('change'));
+ assert.match(doc.getElementById('preset-guidance').textContent,/Mobile: 800-922-0204/);
+ assert.match(doc.getElementById('preset-guidance').textContent,/Fios: 800-837-4966/);
+ sel.value='Xfinity';sel.dispatchEvent(new d.window.Event('change'));
+ assert.match(doc.getElementById('preset-guidance').textContent,/card or bill/);
+ d.window.close();
+ const ko=dom('https://x.example/?lang=ko');const kdoc=ko.window.document;
+ kdoc.querySelector('[data-go="call"]').click();
+ const ksel=kdoc.getElementById('v4-preset');
+ ksel.value='BC카드';ksel.dispatchEvent(new ko.window.Event('change'));
+ assert.equal(kdoc.getElementById('card-back-hint').hidden,false);
+ ksel.value='네이버페이';ksel.dispatchEvent(new ko.window.Event('change'));
+ assert.match(kdoc.getElementById('preset-guidance').textContent,/앱이나 명세서/);
+ ko.window.close();});
+test('google calendar note warns about duplicate events',()=>{
+ const d=dom();assert.match(d.window.document.querySelector('[data-screen="more"]').textContent,/Remove the old event/);d.window.close();
+ const ko=dom('https://x.example/?lang=ko');assert.match(ko.window.document.querySelector('[data-screen="more"]').textContent,/옛 일정은 지워/);ko.window.close();});

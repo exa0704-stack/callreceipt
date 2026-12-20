@@ -107,8 +107,8 @@ test('lang title, meta and placeholders follow the language', () => {
   ko.window.close();
   const en = makeDom('en');
   assert.equal(en.window.document.title, 'CallReceipt: a receipt for every promise on the call');
-  assert.equal(en.window.document.getElementById('v4-company').placeholder, 'e.g. MintPay');
-  assert.equal(en.window.document.getElementById('v4-phone').placeholder, 'e.g. 1588-0000');
+  assert.equal(en.window.document.getElementById('v4-company').placeholder, 'e.g. Chase');
+  assert.equal(en.window.document.getElementById('v4-phone').placeholder, 'e.g. 1-800-555-0100');
   en.window.close();
 });
 
@@ -191,10 +191,10 @@ test('lang build footer, noscript and load fallback', () => {
   const dom = makeDom('en');
   assert.equal(dom.window.__crReady, true);
   assert.equal(dom.window.document.getElementById('load-fallback').hidden, true);
-  assert.match(dom.window.document.querySelector('footer').textContent, /Version 6.3 · 2026-12-20/);
+  assert.match(dom.window.document.querySelector('footer').textContent, /Version 6.4 · 2026-12-20/);
   dom.window.close();
   const ko = makeDom('ko');
-  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.3 · 2026-12-20/);
+  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.4 · 2026-12-20/);
   ko.window.close();
 });
 

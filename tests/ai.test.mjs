@@ -157,7 +157,7 @@ test('AI-1 fake Translator and LanguageDetector: quote translation works', async
   assert.ok(btn, 'translation button shown when Translator exists');
   await tick();
   assert.equal(btn.hidden, false, 'available Translator unhides the button');
-  assert.ok(doc.getElementById('script-translate'), 'script translation shown when available');
+  assert.equal(doc.getElementById('script-translate'), null, 'English script needs no translation button');
   btn.click();
   await tick();
   assert.match(doc.getElementById('v4-result').textContent, /Machine translation on this device/);
@@ -263,7 +263,7 @@ test('availability downloadable: buttons show, download waits for a tap', async 
   await tick();
   const btn = doc.querySelector('[data-translate-quote]');
   assert.ok(btn && btn.hidden === false);
-  assert.ok(doc.getElementById('script-translate'));
+  assert.equal(doc.getElementById('script-translate'), null, 'English script needs no translation button');
   assert.equal(doc.getElementById('v4-ai-find').hidden, false);
   assert.equal(created, 0, 'availability checks must not download a model');
   d.window.close();
@@ -312,11 +312,11 @@ test('footer states the honest AI boundary in both languages', () => {
   const ko = domWith('ko', {});
   assert.match(ko.window.document.querySelector('footer').textContent,
     /서버 AI는 쓰지 않아요\. AI는 이 기기 안에서만 동작하고, 결과는 규칙으로 다시 확인해요/);
-  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.3/);
+  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.4/);
   ko.window.close();
   const en = domWith('en', {});
   assert.match(en.window.document.querySelector('footer').textContent,
     /No server AI is used\. AI runs only on this device, and rules check every result/);
-  assert.match(en.window.document.querySelector('footer').textContent, /Version 6.3/);
+  assert.match(en.window.document.querySelector('footer').textContent, /Version 6.4/);
   en.window.close();
 });
