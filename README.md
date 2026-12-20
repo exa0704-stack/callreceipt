@@ -10,7 +10,8 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 - **Live demo:** https://callreceipt.amplify.app/
 - **Article:** https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline
-- **Demo video:** https://youtu.be/vqC_xVyLUII
+- **Demo video:** https://youtu.be/vqC_xVyLUII (shows the v6.2 screen;
+  later fixes are live in the app above)
 
 ## What it does
 
@@ -51,18 +52,23 @@ Built for the **AWS Amplify Your Ideas** hackathon
   stored behind an unguessable link you can send to the company or anyone
   helping you. Links expire after 30 days. No account is needed to create
   or open one, and nothing is shared until you press the button.
-- **Follow-up script**. A ready-to-read Korean script for the call you make
-  when they miss the date, quoting their own words back.
+- **Follow-up script**. A ready-to-read script in the screen language
+  (English by default, Korean one tap away) for the call you make when
+  they miss the date, quoting their own words back.
 - **Calendar reminder**. `.ics` download (sends nothing anywhere) or an
   **Add to Google Calendar** link (the promise sentence goes to Google if
   you save the event. the app says so on screen). Both ping you the
   morning after the promised date. If no date was promised, the reminder
   is set 3 business days later to ask for the date again. The calendar
   file keeps a stable event ID and raises its sequence when the date
-  changes, so importing it again updates the event.
-- **Before you hang up**. if the receipt is missing a case number or a
-  date, the app tells you exactly what to ask for, in Korean, before you
-  end the call.
+  changes, so importing it again updates the event. Marking a receipt
+  done raises the sequence again and the calendar file cancels that
+  same event (`METHOD:CANCEL` with `STATUS:CANCELLED`); a Google
+  Calendar event added through the link must be deleted manually, and
+  the app says so on screen and hides the Google link once resolved.
+- **Next step**. If the receipt is missing a case number or a date,
+  the app tells you exactly what to ask for next, in the screen
+  language (English by default, Korean one tap away).
 
 ## Preset number sources
 
@@ -74,17 +80,22 @@ usbank.com, pnc.com, td.com, shinhancard.com, samsungcard.com,
 hyundaicard.com, kbcard.com, lottecard.co.kr, wooricard.com, hanacard.co.kr,
 bccard.com, nonghyup.com, kbstar.com, shinhan.com, wooribank.com,
 kebhana.com, ibk.co.kr, kakaobank.com, tossbank.com, kakaopay.com, and
-coupang.com. The Bank of America number shown in the app is for deposit
+coupang.com. Later official checks added chase.com, capitalone.com,
+and toss.im. The Bank of America number shown in the app is for deposit
 accounts; the app notes the separate credit card number, 800-421-2110.
+The Chase number shown is for personal banking; the app notes the
+separate credit card number, 1-800-432-3117.
 
-Honest status: an outside recheck on 2026-12-20 confirmed 25 of the 33
-filled numbers against official sources, but could not find an official
-source for 8 numbers: Amex, Venmo, Apple, Chase, Capital One, Shinhan Bank
-(신한은행), Coupang (쿠팡), and Toss (토스). Those 8 are pending recheck and
-their numbers were not changed in the meantime. For Shinhan Bank the app
-shows 1577-8000, while other official tables show 1599-8000 or 1544-8000,
-so that number in particular needs a fresh official check before it can be
-called confirmed.
+Honest status: an outside recheck on 2026-12-20 confirmed 31 of the 33
+filled numbers against official sources (Chase, Capital One, Amex,
+Venmo, Apple, and Toss were confirmed in that pass). Coupang (쿠팡) is
+only partially confirmed: 1577-7011 appears as the developer contact in
+Coupang Corp.'s official seller app listing, but the consumer support
+page itself was not checked. Shinhan Bank (신한은행) previously showed
+1577-8000, which no official source backed; it was changed on
+2026-12-20 to 1599-8000, the number in the Bank of Korea's official
+table. With that change, Coupang is the only filled number still
+without a full official confirmation.
 
 ## Languages and screens (v5)
 
@@ -111,7 +122,7 @@ version is the reliable way to check which version a phone loaded.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with Korean holidays for Korean text and US federal holidays for English text, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~145 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~147 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -128,7 +139,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **199/199**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **203/203**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 ## On-device AI (v6)
 
@@ -198,7 +209,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **199/199** in total.
+test suite passes **203/203** in total.
 
 ## Deploy with Amplify
 
