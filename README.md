@@ -1,5 +1,7 @@
 # CallReceipt: every promise, on the record
 
+[![tests](https://github.com/exa0704-stack/callreceipt/actions/workflows/test.yml/badge.svg)](https://github.com/exa0704-stack/callreceipt/actions/workflows/test.yml)
+
 You asked by Wednesday. They promised "soon." A week later, nobody can prove
 what was said. **CallReceipt** turns a customer-service call into a receipt:
 what you asked for, what the agent promised, the exact dates, the case
@@ -58,9 +60,13 @@ Built for the **AWS Amplify Your Ideas** hackathon
   complaint** turns the receipt into a ready-to-copy complaint: company,
   call date, the agent's quoted words, every promised date including
   postponements, and the case number, or an explicit note that none was
-  given. Korean companies get a draft addressed for the 1372 consumer
-  counseling center or the Financial Supervisory Service; US companies
-  get a CFPB-style draft. It is a rule template generated on this
+  given. The addressee follows the company type: Korean finance goes to
+  the Financial Supervisory Service, Korean telecom to the telecom
+  dispute committee, other Korean companies to the 1372 consumer
+  counseling center; US finance to the CFPB, US telecom to the FCC, and
+  US shopping or other companies to the FTC or a state attorney general.
+  The button only appears once the date has passed, no date was given, or
+  part of the request was refused. It is a rule template generated on this
   device; nothing is sent anywhere, and the user reviews and submits it
   themselves.
 - **Calendar reminder**. `.ics` download (sends nothing anywhere) or an
@@ -134,7 +140,7 @@ phone loaded.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with Korean holidays or US federal holidays following the preset company's country when one was picked, and the text or screen language otherwise; holiday data runs through 2028, with 2028 Korean dates from Korea Astronomy and Space Science Institute provisional calendar data, not yet the official Wollyeok-yohang, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~155 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~158 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -151,7 +157,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **217/217**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **220/220**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 Honest holdout result (2026-12-20): 10 new synthetic dialogues
 (refund, callback, delivery, card block, transfer proof, charge dispute;
@@ -160,9 +166,10 @@ before the engine was run on them, and the engine was not tuned to them
 afterwards. First run: flags **10/10**, case numbers **9/10**, exact
 (flags and case number together) **9/10**. The one miss was an English
 "Your case number is CD-9988" sentence, where the extractor returned the
-word "number" instead of the case number. That generic bug is recorded
-here and deliberately not fixed as part of this holdout, so the number
-above stays an honest first-run result. These are synthetic dialogues,
+word "number" instead of the case number. That generic bug was fixed
+afterwards (v7.2): rerunning the same set now gives flags **10/10**,
+case numbers **10/10**, exact **10/10**, but that rerun is no longer a
+holdout result, so the honest first-run number stays 9/10 exact. These are synthetic dialogues,
 not real calls, so this measures the rule engine on made-up text only.
 
 ## On-device AI (v6)
@@ -233,7 +240,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **217/217** in total.
+test suite passes **220/220** in total.
 
 ## Deploy with Amplify
 
