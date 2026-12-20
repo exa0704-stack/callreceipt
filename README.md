@@ -10,8 +10,7 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 - **Live demo:** https://callreceipt.amplify.app/
 - **Article:** https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline
-- **Demo video:** https://youtu.be/vqC_xVyLUII (shows the v6.2 screen;
-  later fixes are live in the app above)
+- **Demo video:** https://youtu.be/NVyvuUu5zeI (shows the current screen)
 
 ## What it does
 
