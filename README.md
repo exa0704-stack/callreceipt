@@ -64,6 +64,28 @@ Built for the **AWS Amplify Your Ideas** hackathon
   date, the app tells you exactly what to ask for, in Korean, before you
   end the call.
 
+## Preset number sources
+
+Preset numbers were checked against each company's official site or official
+document on 2026-12-19. Source domains recorded for the 30 numbers filled in
+that pass: bankofamerica.com, wellsfargo.com, americanexpress.com,
+discover.com, help.venmo.com, paypal.com, support.apple.com, t-mobile.com,
+usbank.com, pnc.com, td.com, shinhancard.com, samsungcard.com,
+hyundaicard.com, kbcard.com, lottecard.co.kr, wooricard.com, hanacard.co.kr,
+bccard.com, nonghyup.com, kbstar.com, shinhan.com, wooribank.com,
+kebhana.com, ibk.co.kr, kakaobank.com, tossbank.com, kakaopay.com, and
+coupang.com. The Bank of America number shown in the app is for deposit
+accounts; the app notes the separate credit card number, 800-421-2110.
+
+Honest status: an outside recheck on 2026-12-20 confirmed 25 of the 33
+filled numbers against official sources, but could not find an official
+source for 8 numbers: Amex, Venmo, Apple, Chase, Capital One, Shinhan Bank
+(신한은행), Coupang (쿠팡), and Toss (토스). Those 8 are pending recheck and
+their numbers were not changed in the meantime. For Shinhan Bank the app
+shows 1577-8000, while other official tables show 1599-8000 or 1544-8000,
+so that number in particular needs a fresh official check before it can be
+called confirmed.
+
 ## Languages and screens (v5)
 
 The home screen asks one question at a time. Three questions make the first
@@ -89,7 +111,7 @@ version is the reliable way to check which version a phone loaded.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with Korean holidays for Korean text and US federal holidays for English text, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~144 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~145 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -106,7 +128,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **192/192**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **199/199**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 ## On-device AI (v6)
 
@@ -176,7 +198,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **192/192** in total.
+test suite passes **199/199** in total.
 
 ## Deploy with Amplify
 
