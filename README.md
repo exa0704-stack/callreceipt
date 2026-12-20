@@ -86,16 +86,16 @@ accounts; the app notes the separate credit card number, 800-421-2110.
 The Chase number shown is for personal banking; the app notes the
 separate credit card number, 1-800-432-3117.
 
-Honest status: an outside recheck on 2026-12-20 confirmed 31 of the 33
-filled numbers against official sources (Chase, Capital One, Amex,
-Venmo, Apple, and Toss were confirmed in that pass). Coupang (쿠팡) is
-only partially confirmed: 1577-7011 appears as the developer contact in
-Coupang Corp.'s official seller app listing, but the consumer support
-page itself was not checked. Shinhan Bank (신한은행) previously showed
-1577-8000, which no official source backed; it was changed on
-2026-12-20 to 1599-8000, the number in the Bank of Korea's official
-table. With that change, Coupang is the only filled number still
-without a full official confirmation.
+Honest status: 32 of the 33 filled numbers are confirmed against
+official sources. An outside recheck on 2026-12-20 confirmed Chase,
+Capital One, Amex, Venmo, Apple, and Toss in that pass. Shinhan Bank
+(신한은행) previously showed 1577-8000, which no official source
+backed; it was changed on 2026-12-20 to 1599-8000, the number in the
+Bank of Korea's official table. Coupang (쿠팡) is the only filled
+number still without a full official confirmation: it is only
+partially confirmed, since 1577-7011 appears as the developer contact
+in Coupang Corp.'s official seller app listing, but the consumer
+support page itself was not checked.
 
 ## Languages and screens (v5)
 
@@ -142,7 +142,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **207/207**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **209/209**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 ## On-device AI (v6)
 
@@ -212,7 +212,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **207/207** in total.
+test suite passes **209/209** in total.
 
 ## Deploy with Amplify
 
