@@ -29,7 +29,7 @@ They test the code that is actually deployed, nothing here copies the engine:
   original text is labelled, the legacy screen and lookbehind regex are
   gone from the source, English is the default screen language, and
   the cache header and deploy artifact configs are present.
-- **`ai.test.mjs`** (19 tests), v6 on-device AI. Evidence gate unit tests
+- **`ai.test.mjs`** (22 tests), v6 on-device AI. Evidence gate unit tests
   (valid numbers, invented index, unknown topic, model date field, broken
   JSON, case sentence, conflict, merge, merge chronology, weak
   receipt, timeout), fake
@@ -70,14 +70,14 @@ npm run test:ui     # 29/29
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 224
+ℹ tests 228
 ℹ suites 0
-ℹ pass 224
+ℹ pass 228
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **224/224 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
+i.e. **228/228 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.

@@ -246,13 +246,13 @@ test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
  assert.equal(doc.getElementById('v4-google').disabled,true);
  assert.equal(doc.getElementById('google-note').hidden,true);
  assert.equal(doc.getElementById('resolved-calendar-note').hidden,false);
- assert.match(doc.getElementById('resolved-calendar-note').textContent,/calendar file cancels the same event/);
+ assert.match(doc.getElementById('resolved-calendar-note').textContent,/standards-compliant cancellation/);
  assert.match(doc.getElementById('resolved-calendar-note').textContent,/Delete any Google Calendar event yourself/);
  doc.getElementById('v4-ics').click();
  const ics=await new Promise((res,rej)=>{const fr=new d.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(d.window.__icsBlob);});
  assert.match(ics,/METHOD:CANCEL/);assert.match(ics,/STATUS:CANCELLED/);assert.match(ics,/SEQUENCE:2/);
  assert.match(ics,/SUMMARY:Cancelled: Check the refund promise/);
- assert.match(doc.getElementById('v4-more-out').textContent,/cancels the event/);
+ assert.match(doc.getElementById('v4-more-out').textContent,/cancellation file is ready/);
  d.window.close();
  const ko=dom('https://x.example/?lang=ko',w=>{w.URL.createObjectURL=blob=>{w.__icsBlob=blob;return 'blob:test';};w.URL.revokeObjectURL=()=>{};});const kdoc=ko.window.document;
  kdoc.querySelector('[data-go="q1"]').click();kdoc.querySelector('[data-v4what="refund"]').click();
@@ -261,8 +261,8 @@ test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
  kdoc.getElementById('v4-done').click();
  kdoc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
  assert.equal(kdoc.getElementById('resolved-calendar-note').hidden,false);
- assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/같은 일정을 취소/);
- assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/Google 캘린더에 넣은 일정은 직접 지워/);
+ assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/표준 취소 파일을 만들어요/);
+ assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/Google 캘린더 일정도 직접 지워/);
  kdoc.getElementById('v4-ics').click();
  const kics=await new Promise((res,rej)=>{const fr=new ko.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(ko.window.__icsBlob);});
  assert.match(kics,/SUMMARY:취소됨: 환불 약속 확인/);
@@ -465,3 +465,15 @@ test('SKT guidance does not claim free, complaint draft language note both ways'
  assert.match(kdoc.getElementById('complaint-lang-note').textContent,/미국 기관 제출용이라 영어/);
  ko.window.close();
 });
+test('ICS lines fold at 75 octets UTF-8 safe and unfold losslessly',()=>{
+ const quote='다음 주 화요일까지 환불 처리해드리겠습니다. 접수번호와 처리 예정일을 문자나 이메일로도 보내 주시겠다고 약속하셨습니다.';
+ const r=makeTapReceipt({what:'refund',due:'2026-12-22',callDate:'2026-12-15',company:'아주긴회사이름민트페이코리아',caseNumber:'CS-20418'});
+ const p={...r.promises[0],quote};
+ const ics=promiseToIcs(p,{receipt:r,company:r.company,caseNumber:'CS-20418'});
+ const enc=new TextEncoder();
+ for(const line of ics.split('\r\n'))assert.ok(enc.encode(line).length<=75,line);
+ assert.ok(ics.includes('\r\n '),'long Korean lines are folded');
+ const unfolded=ics.replace(/\r\n /g,'');
+ assert.match(unfolded,/SUMMARY:/);
+ assert.ok(unfolded.includes(quote.replace(/,/g,'\\,')),'unfolding restores the quote');
+ assert.doesNotMatch(ics,/\uFFFD/);});
