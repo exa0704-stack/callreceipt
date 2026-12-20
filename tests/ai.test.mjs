@@ -312,11 +312,11 @@ test('footer states the honest AI boundary in both languages', () => {
   const ko = domWith('ko', {});
   assert.match(ko.window.document.querySelector('footer').textContent,
     /서버 AI는 쓰지 않아요\. AI는 이 기기 안에서만 동작하고, 결과는 규칙으로 다시 확인해요/);
-  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.8/);
+  assert.match(ko.window.document.querySelector('footer').textContent, /버전 6.9/);
   ko.window.close();
   const en = domWith('en', {});
   assert.match(en.window.document.querySelector('footer').textContent,
     /No server AI is used\. AI runs only on this device, and rules check every result/);
-  assert.match(en.window.document.querySelector('footer').textContent, /Version 6.8/);
+  assert.match(en.window.document.querySelector('footer').textContent, /Version 6.9/);
   en.window.close();
 });

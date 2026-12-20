@@ -331,3 +331,29 @@ test('2028 holidays: US federal observed shifts and Korean provisional dates',()
  assert.equal(addBusinessDays('2028-01-25',1,'kr'),'2028-01-31');
  assert.equal(addBusinessDays('2028-10-04',1,'kr'),'2028-10-06');
  assert.equal(addBusinessDays('2028-05-04',1,'kr'),'2028-05-08');});
+
+test('Coupang guidance shown both languages on call screen',()=>{
+ for(const [lang,need] of [['ko',/판매자 앱 등록 정보.*소비자 고객센터 페이지에서는 확인하지 못했으니, 앱에서 번호를 한 번 더 확인/],['en',/official seller app listing.*not confirmed on the consumer support page.*check the number in the app/]]){
+  const d=dom(`https://x.example/?lang=${lang}`);const doc=d.window.document;
+  doc.querySelector('[data-go="call"]').click();const sel=doc.getElementById('v4-preset');
+  sel.value='쿠팡';sel.dispatchEvent(new d.window.Event('change'));
+  assert.equal(doc.getElementById('v4-phone').value,'1577-7011',lang);
+  const g=doc.getElementById('preset-guidance');
+  assert.equal(g.hidden,false,lang);assert.match(g.textContent,need,lang);
+  d.window.close();
+ }});
+test('callback label unified across Q1 receipt script calendar',()=>{
+ const r=makeTapReceipt({what:'callback',due:'2026-12-23',callDate:'2026-12-20',company:'Chase'});
+ assert.match(promiseToIcs(r.promises[0],{receipt:r}),/SUMMARY:Check the call back promise/);
+ assert.match(followUpScript(r,{callDate:'2026-12-20',today:'2026-12-24',lang:'en'}),/call back/);
+ assert.match(followUpScript(r,{callDate:'2026-12-20',today:'2026-12-24',lang:'ko'}),/회신 전화/);
+ for(const [lang,label,old] of [['ko','회신 전화',/다시 전화해 주기/],['en','Call back',/Call me back/]]){
+  const d=dom(`https://x.example/?lang=${lang}`);const doc=d.window.document;
+  const q1=doc.querySelector('[data-screen="q1"]').textContent;
+  assert.ok(q1.includes(label),lang+' Q1');assert.doesNotMatch(q1,old,lang+' Q1 old');
+  doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="callback"]').click();
+  doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
+  assert.ok(doc.getElementById('v4-result').textContent.includes(label),lang+' receipt');
+  if(lang==='en')assert.ok(doc.getElementById('script-preview').textContent.toLowerCase().includes(label.toLowerCase()),lang+' script'); // ko script names the topic only when overdue, covered above
+  d.window.close();
+ }});
