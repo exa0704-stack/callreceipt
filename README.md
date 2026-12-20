@@ -18,8 +18,9 @@ Built for the **AWS Amplify Your Ideas** hackathon
 
 - **Three questions.** One question per screen. Answer what they will do, by
   when, and whether you got a case number. Optional company preset chips
-  cover 21 Korean and 18 US companies. Numbers verified from official
-  company sites are filled in for 33 of the 39 presets. The other 6
+  cover 24 Korean and 18 US companies, including the Korean telecom
+  carriers SKT, KT, and LG U+. Numbers verified from official
+  company sites are filled in for 36 of the 42 presets. The other 6
   (Citi, AT&T, Verizon, Amazon, Xfinity, and Naver Pay) fill the name
   only, because no single official main number could be confirmed.
   No transcript and no typing
@@ -65,6 +66,11 @@ Built for the **AWS Amplify Your Ideas** hackathon
   dispute committee, other Korean companies to the 1372 consumer
   counseling center; US finance to the CFPB, US telecom to the FCC, and
   US shopping or other companies to the FTC or a state attorney general.
+  When the company is unknown, the request type decides: transfer,
+  payment-history, charge-dispute, and block cases go to the finance
+  agency, while refund and callback cases go to the general consumer
+  agency. If part of the request was refused, the draft says so and
+  quotes the refusal.
   The button only appears once the date has passed, no date was given, or
   part of the request was refused. It is a rule template generated on this
   device; nothing is sent anywhere, and the user reviews and submits it
@@ -95,12 +101,15 @@ hyundaicard.com, kbcard.com, lottecard.co.kr, wooricard.com, hanacard.co.kr,
 bccard.com, nonghyup.com, kbstar.com, shinhan.com, wooribank.com,
 kebhana.com, ibk.co.kr, kakaobank.com, tossbank.com, kakaopay.com, and
 coupang.com. Later official checks added chase.com, capitalone.com,
-and toss.im. The Bank of America number shown in the app is for deposit
+and toss.im. The Korean telecom numbers (SKT 080-011-6000, KT
+080-000-1618, LG U+ 080-019-7000, each with 114 from that carrier's
+phone and separate home/internet guidance in the app) were checked
+against tworld.co.kr, kt.com, and lguplus.com on 2026-12-20. The Bank of America number shown in the app is for deposit
 accounts; the app notes the separate credit card number, 800-421-2110.
 The Chase number shown is for personal banking; the app notes the
 separate credit card number, 1-800-432-3117.
 
-Honest status: 32 of the 33 filled numbers are confirmed against
+Honest status: 35 of the 36 filled numbers are confirmed against
 official sources. An outside recheck on 2026-12-20 confirmed Chase,
 Capital One, Amex, Venmo, Apple, and Toss in that pass. Shinhan Bank
 (신한은행) previously showed 1577-8000, which no official source
@@ -140,7 +149,7 @@ phone loaded.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with Korean holidays or US federal holidays following the preset company's country when one was picked, and the text or screen language otherwise; holiday data runs through 2028, with 2028 Korean dates from Korea Astronomy and Space Science Institute provisional calendar data, not yet the official Wollyeok-yohang, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~158 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~160 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -157,7 +166,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **220/220**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **222/222**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 Honest holdout result (2026-12-20): 10 new synthetic dialogues
 (refund, callback, delivery, card block, transfer proof, charge dispute;
@@ -240,7 +249,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **220/220** in total.
+test suite passes **222/222** in total.
 
 ## Deploy with Amplify
 
