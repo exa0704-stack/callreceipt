@@ -3,11 +3,11 @@ import {indexHtml,addBusinessDays,parseDeadline,makeTapReceipt,reminderPromise,p
 const dom=(url='https://x.example/?lang=en',setup)=>new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:setup});
 test('presets counts and verified numbers only',()=>{
  const presets=[...indexHtml.matchAll(/\['([^']+)','(?:card|bank|fintech|shop|telecom)'(?:,'([^']+)')?\]/g)];
- assert.equal(presets.length,39);
- assert.equal(presets.filter(x=>x[2]).length,33);
+ assert.equal(presets.length,42);
+ assert.equal(presets.filter(x=>x[2]).length,36);
  const nameOnly=presets.filter(x=>!x[2]).map(x=>x[1]).sort();
  assert.deepEqual(nameOnly,['AT&T','Amazon','Citi','Verizon','Xfinity','네이버페이'].sort());
- for(const n of ['1599-4905','1-800-935-9935','1-800-227-4825','1544-7000','1577-7011','1-800-432-1000','1-888-751-9000','1599-8000'])assert.ok(indexHtml.includes(n),n);
+ for(const n of ['1599-4905','1-800-935-9935','1-800-227-4825','1544-7000','1577-7011','1-800-432-1000','1-888-751-9000','1599-8000','080-011-6000','080-000-1618','080-019-7000'])assert.ok(indexHtml.includes(n),n);
  assert.ok(!indexHtml.includes('1577-8000'),'old Shinhan number gone');
 });
 test('preset chip toggles into receipt',()=>{const d=dom();const doc=d.window.document;
@@ -392,3 +392,25 @@ test('English screen other-country chips show English name with Korean original'
  kdoc.getElementById('preset-more').click();
  assert.equal(kdoc.querySelector('[data-preset="쿠팡"]').textContent,'쿠팡');
  ko.window.close();});
+
+test('Korean telecom presets fill number and guidance both languages',()=>{
+ for(const [lang,name,phone,need] of [
+  ['ko','SKT','080-011-6000',/SKT 휴대폰에서는 114.*인터넷은 080-816-2000/],
+  ['ko','KT','080-000-1618',/KT 휴대폰에서는 114.*100 또는 080-000-9999/],
+  ['ko','LG U+','080-019-7000',/LG U\+ 휴대폰에서는 114.*집전화·인터넷은 101/],
+  ['en','SKT','080-011-6000',/dial 114 from an SKT phone.*Internet: 080-816-2000/],
+  ['en','KT','080-000-1618',/dial 114 from a KT phone.*100 or 080-000-9999/],
+  ['en','LG U+','080-019-7000',/dial 114 from an LG U\+ phone.*Home phone and internet: 101/]]){
+  const d=dom(`https://x.example/?lang=${lang}`);const doc=d.window.document;
+  doc.querySelector('[data-go="call"]').click();const sel=doc.getElementById('v4-preset');
+  sel.value=name;sel.dispatchEvent(new d.window.Event('change'));
+  assert.equal(doc.getElementById('v4-phone').value,phone,lang+name);
+  const g=doc.getElementById('preset-guidance');
+  assert.equal(g.hidden,false,lang+name);assert.match(g.textContent,need,lang+name);
+  d.window.close();
+ }
+ const d=dom('https://x.example/?lang=en');const doc=d.window.document;
+ doc.getElementById('preset-other').click();
+ assert.match(doc.querySelector('[data-preset="SKT"]').textContent,/SK Telecom \(SKT\)/);
+ assert.match(doc.querySelector('[data-preset="LG U+"]').textContent,/LG Uplus \(LG U\+\)/);
+ d.window.close();});

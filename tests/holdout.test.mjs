@@ -1,6 +1,7 @@
 // Synthetic holdout: dialogues and gold flags in holdout.json were fixed
-// before the engine was run on them (v7.1). This test only reports the
-// result; the engine must not be tuned to this set after seeing it.
+// before the engine was run on them (v7.1). First run was 9/10 exact
+// (the holdout result). The English case-number bug it exposed was fixed
+// in v7.2, so this rerun is 10/10 but is not a holdout result.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { extract } from './engine.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const holdout = JSON.parse(readFileSync(join(here, 'holdout.json'), 'utf8'));
 
-test('holdout: 10 synthetic dialogues, accuracy reported not tuned', (t) => {
+test('holdout set rerun: first run 9/10 (holdout), after v7.2 fix 10/10 (not holdout)', (t) => {
   assert.equal(holdout.cases.length, 10);
   let exact = 0;
   const rows = [];
@@ -22,6 +23,6 @@ test('holdout: 10 synthetic dialogues, accuracy reported not tuned', (t) => {
     if (flagsOk && caseOk) exact++;
     rows.push(`${c.id}: flags ${flagsOk ? 'ok' : `got [${r.flags}] want [${c.gold.flags}]`}, case ${caseOk ? 'ok' : `got ${r.caseNumber} want ${c.gold.case_number}`}`);
   }
-  t.diagnostic(`holdout exact (flags+case): ${exact}/10`);
+  t.diagnostic(`first run 9/10 exact (holdout) · after v7.2 fix ${exact}/10 exact (not holdout)`);
   for (const row of rows) t.diagnostic(row);
 });

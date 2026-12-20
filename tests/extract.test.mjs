@@ -203,3 +203,45 @@ test('민원 초안 기관: 회사 종류별 (FCC/FTC/1372/통신분쟁조정위
     { callDate: '2026-12-20', today: '2026-12-27', lang: 'ko' });
   assert.match(callback, /회신 전화를 2026-12-23까지/);
 });
+
+
+test('민원 초안: 회사 모르면 요청 종류로 기관, 거절 사실 포함', () => {
+  const unknown = (what, lang = 'ko') => complaintDraft(
+    makeTapReceipt({ what, due: null, callDate: '2026-12-20' }),
+    { callDate: '2026-12-20', today: '2026-12-27', lang });
+  for (const what of ['transfer_proof', 'card_history', 'charge_dispute', 'block_reason']) {
+    assert.match(unknown(what), /금융감독원 제출용/, what);
+    assert.doesNotMatch(unknown(what), /1372/, what);
+  }
+  for (const what of ['refund', 'callback']) assert.match(unknown(what), /1372 소비자상담센터 제출용/, what);
+  assert.match(unknown('charge_dispute', 'en'), /for the CFPB/);
+  assert.match(unknown('refund', 'en'), /FTC or your state attorney general/);
+  // known shop company stays general even for a finance-type request
+  const coupang = complaintDraft(
+    makeTapReceipt({ what: 'transfer_proof', due: null, callDate: '2026-12-20', company: '쿠팡', companyCountry: 'kr' }),
+    { callDate: '2026-12-20', today: '2026-12-27', lang: 'ko' });
+  assert.match(coupang, /1372 소비자상담센터 제출용/);
+  // Korean telecom preset company routes to the dispute committee
+  for (const company of ['SKT', 'KT', 'LG U+']) {
+    const d = complaintDraft(
+      makeTapReceipt({ what: 'refund', due: null, callDate: '2026-12-20', company, companyCountry: 'kr' }),
+      { callDate: '2026-12-20', today: '2026-12-27', lang: 'ko' });
+    assert.match(d, /통신분쟁조정위원회 제출용/, company);
+  }
+  const refused = extract([
+    { text: '송금 오류 확인증을 종이 서류로 우편 받을 수 있을까요?' },
+    { text: '죄송하지만 우편 발송은 불가합니다.' },
+    { text: '대신 전자 확인증을 오늘 중으로 이메일로 보내 드리겠습니다.' },
+  ], { callDate: '2026-12-20' });
+  assert.ok(refused.flags.includes('REFUSED'));
+  const ko = complaintDraft(refused, { callDate: '2026-12-20', today: '2026-12-27', lang: 'ko' });
+  assert.match(ko, /금융감독원 제출용/);
+  assert.match(ko, /통화에서 요청 일부를 거절당했습니다/);
+  assert.match(ko, /우편 발송은 불가합니다/);
+  const en = complaintDraft(refused, { callDate: '2026-12-20', today: '2026-12-27', lang: 'en' });
+  assert.match(en, /Part of my request was refused on the call/);
+  const flagOnly = complaintDraft(
+    { ...makeTapReceipt({ what: 'refund', due: null, callDate: '2026-12-20' }), flags: ['REFUSED'], refusals: [] },
+    { callDate: '2026-12-20', today: '2026-12-27', lang: 'ko' });
+  assert.match(flagOnly, /통화에서 요청 일부를 거절당했습니다/);
+});

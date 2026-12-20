@@ -58,7 +58,7 @@ function audit(dom, lang) {
   for (const screen of SCREENS) {
     const text = visibleText(dom, screen);
     if (lang === 'ko') {
-      const cleaned = text.replace(/CallReceipt|English|Google|\bCS\b|\bAI\b/g, '');
+      const cleaned = text.replace(/CallReceipt|English|Google|\bCS\b|\bAI\b|\bSKT\b|\bKT\b|\bLG\b/g, '');
       const latin = cleaned.match(/[A-Za-z]{2,}/g);
       if (latin) problems.push(`${screen}: ${[...new Set(latin)].join(', ')}`);
     } else {
@@ -72,7 +72,7 @@ function audit(dom, lang) {
 test('lang dictionary: same keys, ko has no English words, en has no Hangul', () => {
   assert.deepEqual(Object.keys(dict.ko).sort(), Object.keys(dict.en).sort());
   for (const [key, value] of Object.entries(dict.ko)) {
-    const cleaned = value.replace(/CallReceipt|English|Google|\bCS\b|\bAI\b/g, '');
+    const cleaned = value.replace(/CallReceipt|English|Google|\bCS\b|\bAI\b|\bSKT\b|\bKT\b|\bLG\b/g, '');
     assert.doesNotMatch(cleaned, /[A-Za-z]{2,}/, `ko.${key}: ${value}`);
   }
   for (const [key, value] of Object.entries(dict.en)) {
