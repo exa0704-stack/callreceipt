@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';
-import {indexHtml,addBusinessDays,parseDeadline,makeTapReceipt,reminderPromise,promiseToIcs,receiptUid,addFollowUpCall} from './engine.mjs';
+import {indexHtml,addBusinessDays,parseDeadline,makeTapReceipt,reminderPromise,promiseToIcs,receiptUid,addFollowUpCall,resolveReceipt} from './engine.mjs';
 const dom=(url='https://x.example/?lang=en',setup)=>new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:setup});
 test('presets counts and verified numbers only',()=>{
  const presets=[...indexHtml.matchAll(/\['([^']+)','(?:card|bank|fintech|shop|telecom)'(?:,'([^']+)')?\]/g)];
@@ -7,7 +7,8 @@ test('presets counts and verified numbers only',()=>{
  assert.equal(presets.filter(x=>x[2]).length,33);
  const nameOnly=presets.filter(x=>!x[2]).map(x=>x[1]).sort();
  assert.deepEqual(nameOnly,['AT&T','Amazon','Citi','Verizon','Xfinity','네이버페이'].sort());
- for(const n of ['1599-4905','1-800-935-9935','1-800-227-4825','1544-7000','1577-7011','1-800-432-1000','1-888-751-9000'])assert.ok(indexHtml.includes(n),n);
+ for(const n of ['1599-4905','1-800-935-9935','1-800-227-4825','1544-7000','1577-7011','1-800-432-1000','1-888-751-9000','1599-8000'])assert.ok(indexHtml.includes(n),n);
+ assert.ok(!indexHtml.includes('1577-8000'),'old Shinhan number gone');
 });
 test('preset chip toggles into receipt',()=>{const d=dom();const doc=d.window.document;
  doc.querySelector('[data-preset="Chase"]').click();
@@ -206,3 +207,71 @@ test('tap postponement increments stored change counter',()=>{
  assert.equal(saved().changeCount,2);
  assert.ok(saved().flags.includes('NO_DEADLINE'));
  d.window.close();});
+
+test('resolved dated postponed receipt ICS cancels same event',()=>{
+ const a=makeTapReceipt({what:'refund',due:'2026-12-23',callDate:'2026-12-20',company:'Chase'});
+ const b=addFollowUpCall(a,{callDate:'2026-12-20',sentence:'We will process your refund within 7 business days.'});
+ const before=promiseToIcs(reminderPromise(b,{callDate:'2026-12-20',locale:'en'}),{receipt:b,company:'Chase'});
+ assert.match(before,/SEQUENCE:1/);assert.doesNotMatch(before,/METHOD:CANCEL|STATUS:CANCELLED/);
+ const done=resolveReceipt(b);assert.equal(done.changeCount,2);
+ const ics=promiseToIcs(reminderPromise(done,{callDate:'2026-12-20',locale:'en'}),{receipt:done,company:'Chase'});
+ assert.match(ics,/METHOD:CANCEL\r\nBEGIN:VEVENT/);
+ assert.match(ics,/STATUS:CANCELLED/);assert.match(ics,/SEQUENCE:2/);
+ assert.match(ics,/DTSTART:20261231T090000/);assert.doesNotMatch(ics,/BEGIN:VALARM/);
+ assert.equal(ics.match(/UID:[^\r]+/)[0],before.match(/UID:[^\r]+/)[0]);});
+test('resolved no-date postponed receipt ICS cancels ask-again event',()=>{
+ const a=makeTapReceipt({what:'refund',due:'2026-12-23',callDate:'2026-12-20',company:'Chase'});
+ const b=addFollowUpCall(a,{callDate:'2026-12-20',sentence:'We will process your refund within 7 business days.'});
+ const c=addFollowUpCall(b,{callDate:'2026-12-30',sentence:'We will process your refund as soon as possible.'});
+ const before=promiseToIcs(reminderPromise(c,{callDate:'2026-12-20',locale:'en'}),{receipt:c,company:'Chase'});
+ const done=resolveReceipt(c);assert.equal(done.changeCount,3);
+ const ics=promiseToIcs(reminderPromise(done,{callDate:'2026-12-20',locale:'en'}),{receipt:done,company:'Chase'});
+ assert.match(ics,/METHOD:CANCEL/);assert.match(ics,/STATUS:CANCELLED/);
+ assert.match(ics,/SEQUENCE:3/);assert.match(ics,/DTSTART:20270105T090000/);
+ assert.doesNotMatch(ics,/BEGIN:VALARM/);
+ assert.equal(ics.match(/UID:[^\r]+/)[0],before.match(/UID:[^\r]+/)[0]);});
+test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
+ const d=dom('https://x.example/?lang=en',w=>{w.URL.createObjectURL=blob=>{w.__icsBlob=blob;return 'blob:test';};w.URL.revokeObjectURL=()=>{};});
+ const doc=d.window.document;
+ doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
+ doc.querySelector('[data-v4when="3bd"]').click();doc.getElementById('v4-case-no').click();
+ doc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ doc.getElementById('v4-postponed').click();doc.querySelector('[data-v4when="7bd"]').click();
+ doc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ doc.getElementById('v4-done').click();
+ doc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ assert.equal(doc.getElementById('v4-google').hidden,true);
+ assert.equal(doc.getElementById('v4-google').disabled,true);
+ assert.equal(doc.getElementById('google-note').hidden,true);
+ assert.equal(doc.getElementById('resolved-calendar-note').hidden,false);
+ assert.match(doc.getElementById('resolved-calendar-note').textContent,/calendar file cancels the same event/);
+ assert.match(doc.getElementById('resolved-calendar-note').textContent,/Delete any Google Calendar event yourself/);
+ doc.getElementById('v4-ics').click();
+ const ics=await new Promise((res,rej)=>{const fr=new d.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(d.window.__icsBlob);});
+ assert.match(ics,/METHOD:CANCEL/);assert.match(ics,/STATUS:CANCELLED/);assert.match(ics,/SEQUENCE:2/);
+ assert.match(doc.getElementById('v4-more-out').textContent,/cancels the event/);
+ d.window.close();
+ const ko=dom('https://x.example/?lang=ko');const kdoc=ko.window.document;
+ kdoc.querySelector('[data-go="q1"]').click();kdoc.querySelector('[data-v4what="refund"]').click();
+ kdoc.querySelector('[data-v4when="3bd"]').click();kdoc.getElementById('v4-case-no').click();
+ kdoc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ kdoc.getElementById('v4-done').click();
+ kdoc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ assert.equal(kdoc.getElementById('resolved-calendar-note').hidden,false);
+ assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/같은 일정을 취소/);
+ assert.match(kdoc.getElementById('resolved-calendar-note').textContent,/Google 캘린더에 넣은 일정은 직접 지워/);
+ ko.window.close();});
+test('Chase personal banking versus credit card guidance',()=>{
+ const d=dom();const doc=d.window.document;
+ doc.querySelector('[data-go="call"]').click();const sel=doc.getElementById('v4-preset');
+ sel.value='Chase';sel.dispatchEvent(new d.window.Event('change'));
+ assert.equal(doc.getElementById('v4-phone').value,'1-800-935-9935');
+ assert.match(doc.getElementById('preset-guidance').textContent,/personal banking/);
+ assert.match(doc.getElementById('preset-guidance').textContent,/1-800-432-3117/);
+ d.window.close();
+ const ko=dom('https://x.example/?lang=ko');const kdoc=ko.window.document;
+ kdoc.querySelector('[data-go="call"]').click();const ksel=kdoc.getElementById('v4-preset');
+ ksel.value='Chase';ksel.dispatchEvent(new ko.window.Event('change'));
+ assert.match(kdoc.getElementById('preset-guidance').textContent,/개인 뱅킹용/);
+ assert.match(kdoc.getElementById('preset-guidance').textContent,/1-800-432-3117/);
+ ko.window.close();});
