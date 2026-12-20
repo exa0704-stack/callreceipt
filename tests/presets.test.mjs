@@ -275,3 +275,53 @@ test('Chase personal banking versus credit card guidance',()=>{
  assert.match(kdoc.getElementById('preset-guidance').textContent,/개인 뱅킹용/);
  assert.match(kdoc.getElementById('preset-guidance').textContent,/1-800-432-3117/);
  ko.window.close();});
+test('option keys mean the same in Korean and English',()=>{
+ const en=dom();const eq=en.window.document.querySelector('[data-screen="q1"]').textContent;
+ assert.match(eq,/Charge dispute/);assert.match(eq,/Account or card issue/);assert.match(eq,/Card blocked/);en.window.close();
+ const ko=dom('https://x.example/?lang=ko');const kq=ko.window.document.querySelector('[data-screen="q1"]').textContent;
+ assert.match(kq,/결제 이의제기/);assert.match(kq,/계정·카드 문제/);assert.match(kq,/카드 정지/);
+ assert.doesNotMatch(kq,/송금 오류 확인증|카드 이용내역|차단 사유/);ko.window.close();
+ const r=makeTapReceipt({what:'transfer_proof',due:null,callDate:'2026-12-20',company:'Chase'});
+ const script=followUpScript(r,{callDate:'2026-12-20',today:'2026-12-24',lang:'ko'});
+ assert.match(script,/결제 이의제기/);assert.doesNotMatch(script,/송금 오류 확인증/);});
+test('business days follow preset company country, not screen language',()=>{
+ const kr=makeTapReceipt({what:'refund',due:null,callDate:'2027-02-05',company:'신한카드',companyCountry:'kr'});
+ assert.equal(kr.companyCountry,'kr');
+ assert.equal(reminderPromise(kr,{callDate:'2027-02-05',locale:kr.companyCountry}).due,'2027-02-12');
+ assert.equal(addBusinessDays('2027-02-05',3,'us'),'2027-02-10');
+ const mockDate=iso=>w=>{const Real=w.Date;w.Date=class extends Real{constructor(...a){super(...(a.length?a:[iso+'T12:00:00Z']));}static now(){return Real.parse(iso+'T12:00:00Z');}};};
+ const en=dom('https://x.example/?lang=en',mockDate('2027-02-05'));const edoc=en.window.document;
+ edoc.getElementById('preset-other').click();
+ edoc.querySelector('[data-preset="신한카드"]').click();
+ edoc.querySelector('[data-go="q1"]').click();edoc.querySelector('[data-v4what="refund"]').click();
+ edoc.querySelector('[data-v4when="3bd"]').click();edoc.getElementById('v4-case-no').click();
+ const esaved=JSON.parse(en.window.localStorage.getItem('cr-receipts')).at(-1).receipt;
+ assert.equal(esaved.companyCountry,'kr');assert.equal(esaved.promises[0].due,'2027-02-12');en.window.close();
+ const ko=dom('https://x.example/?lang=ko',mockDate('2027-01-15'));const kdoc=ko.window.document;
+ kdoc.getElementById('preset-other').click();
+ kdoc.querySelector('[data-preset="Chase"]').click();
+ kdoc.querySelector('[data-go="q1"]').click();kdoc.querySelector('[data-v4what="refund"]').click();
+ kdoc.querySelector('[data-v4when="3bd"]').click();kdoc.getElementById('v4-case-no').click();
+ const ksaved=JSON.parse(ko.window.localStorage.getItem('cr-receipts')).at(-1).receipt;
+ assert.equal(ksaved.companyCountry,'us');assert.equal(ksaved.promises[0].due,'2027-01-21');ko.window.close();});
+test('no-date ask-again VALARM does not say the promised date passed',async()=>{
+ const r=makeTapReceipt({what:'refund',due:null,callDate:'2026-12-20',company:'Chase'});
+ const ics=promiseToIcs(reminderPromise(r,{callDate:'2026-12-20',locale:'en'}),{receipt:r,company:'Chase'});
+ const alarm=ics.split('BEGIN:VALARM')[1];
+ assert.match(alarm,/No date was promised/);assert.doesNotMatch(alarm,/promised deadline|promised date has passed/);
+ const ko=dom('https://x.example/?lang=ko',w=>{w.URL.createObjectURL=blob=>{w.__icsBlob=blob;return 'blob:test';};w.URL.revokeObjectURL=()=>{};});
+ const kdoc=ko.window.document;
+ kdoc.querySelector('[data-go="q1"]').click();kdoc.querySelector('[data-v4what="refund"]').click();
+ kdoc.querySelector('[data-v4when="nodate"]').click();kdoc.getElementById('v4-case-no').click();
+ kdoc.querySelector('[data-screen="receipt"] [data-go="more"]').click();
+ kdoc.getElementById('v4-ics').click();
+ const kIcs=await new Promise((res,rej)=>{const fr=new ko.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(ko.window.__icsBlob);});
+ const kAlarm=kIcs.split('BEGIN:VALARM')[1];
+ assert.match(kAlarm,/날짜 약속이 없었어요/);assert.doesNotMatch(kAlarm,/약속한 날짜가 지났어요/);ko.window.close();});
+test('2028 holidays: US federal observed shifts and Korean provisional dates',()=>{
+ assert.equal(addBusinessDays('2027-12-30',1,'us'),'2028-01-03');
+ assert.equal(addBusinessDays('2028-01-14',1,'us'),'2028-01-18');
+ assert.equal(addBusinessDays('2028-11-09',1,'us'),'2028-11-13');
+ assert.equal(addBusinessDays('2028-01-25',1,'kr'),'2028-01-31');
+ assert.equal(addBusinessDays('2028-10-04',1,'kr'),'2028-10-06');
+ assert.equal(addBusinessDays('2028-05-04',1,'kr'),'2028-05-08');});
