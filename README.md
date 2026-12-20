@@ -95,7 +95,8 @@ Bank of Korea's official table. Coupang (쿠팡) is the only filled
 number still without a full official confirmation: it is only
 partially confirmed, since 1577-7011 appears as the developer contact
 in Coupang Corp.'s official seller app listing, but the consumer
-support page itself was not checked.
+support page itself was not checked; the app shows that caveat next to
+the number and tells the user to check it in the app.
 
 ## Languages and screens (v5)
 
@@ -125,7 +126,7 @@ phone loaded.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with Korean holidays or US federal holidays following the preset company's country when one was picked, and the text or screen language otherwise; holiday data runs through 2028, with 2028 Korean dates from Korea Astronomy and Space Science Institute provisional calendar data, not yet the official Wollyeok-yohang, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~149 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~150 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -142,7 +143,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **209/209**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **211/211**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 ## On-device AI (v6)
 
@@ -212,7 +213,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **209/209** in total.
+test suite passes **211/211** in total.
 
 ## Deploy with Amplify
 
