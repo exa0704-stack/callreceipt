@@ -50,9 +50,11 @@ Built for the **AWS Amplify Your Ideas** hackathon
   script quotes each call by date. Older shared receipts (created before
   follow-up calls existed) still open, and can gain a follow-up call too.
 - **Shareable receipt link**. Press **Share receipt** and only the receipt
-  itself (requested/promised dates, flags, case number, quoted lines) is
-  stored behind an unguessable link you can send to the company or anyone
-  helping you. Links expire after 30 days. No account is needed to create
+  itself (requested/promised dates, flags, the case number, and the
+  quoted lines) is stored on the server behind an unguessable link you
+  can send to the company or anyone helping you. The quotes and case
+  number stay stored for 30 days, then the link expires and the receipt
+  is deleted. Audio and the full transcript are never sent. No account is needed to create
   or open one, and nothing is shared until you press the button.
 - **Follow-up script**. A ready-to-read script in the screen language
   (English by default, Korean one tap away) for the call you make when
@@ -81,11 +83,18 @@ Built for the **AWS Amplify Your Ideas** hackathon
   morning after the promised date. If no date was promised, the reminder
   is set 3 business days later to ask for the date again. The calendar
   file keeps a stable event ID and raises its sequence when the date
-  changes, so importing it again updates the event. Marking a receipt
-  done raises the sequence again and the calendar file cancels that
-  same event (`METHOD:CANCEL` with `STATUS:CANCELLED`); a Google
-  Calendar event added through the link must be deleted manually, and
-  the app says so on screen and hides the Google link once resolved.
+  changes, so it is a standards-compliant update file, and marking a
+  receipt done raises the sequence again and produces a
+  standards-compliant cancellation file (`METHOD:CANCEL` with
+  `STATUS:CANCELLED`). Honest limit: some calendar apps, Apple
+  Calendar included, may create a duplicate event instead of updating
+  or removing the old one, and update/cancel after postponement or
+  completion on a real iPhone is still unconfirmed (opening the .ics
+  file on an iPhone was confirmed on 2026-12-20). The app says to check
+  the calendar and delete the old event yourself; a Google Calendar
+  event added through the link must also be deleted manually, and the
+  app hides the Google link once resolved. Long lines in the file are
+  folded at 75 octets (RFC 5545), UTF-8 safe.
 - **Next step**. If the receipt is missing a case number or a date,
   the app tells you exactly what to ask for next, in the screen
   language (English by default, Korean one tap away).
@@ -149,7 +158,7 @@ phone loaded.
 A deterministic, dependency-free extraction engine (Korean deadline parsing:
 absolute dates, weekdays, business days with Korean holidays or US federal holidays following the preset company's country when one was picked, and the text or screen language otherwise; holiday data runs through 2028, with 2028 Korean dates from Korea Astronomy and Space Science Institute provisional calendar data, not yet the official Wollyeok-yohang, ranges, native
 numerals; case-number normalization from spoken digits) runs **entirely
-on-device** in one static `index.html` (~162 KB including English demo translations). The transcript is parsed in the
+on-device** in one static `index.html` (~164 KB including English demo translations). The transcript is parsed in the
 browser, and audio is never sent to or stored on CallReceipt's backend.
 The one exception to "nothing leaves the device" is dictation, above:
 your browser's speech service may send audio to its own provider.
@@ -166,7 +175,7 @@ Backend infrastructure as code and deploy/rollback steps:
 
 On the 20-scenario evaluation set the engine reproduces the gold flags and
 case numbers **20/20** through the actual UI, and the engine test suite
-passes **224/224**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
+passes **228/228**, including v3, v4, v5, and v6 screen, language separation, English message, style, and on-device AI gate tests (see Tests below).
 
 Honest holdout result (2026-12-20): 10 new synthetic dialogues
 (refund, callback, delivery, card block, transfer proof, charge dispute;
@@ -203,7 +212,9 @@ only after the user taps confirm.
   API with Gemini Nano, a weak rule result (no promise, no date, an
   "other" topic, or a long conversation) offers a search-again button,
   again only when `availability()` says the model can be used here,
-  directly in Korean or through on-device translation. The model sees
+  directly in Korean or through on-device translation. The sentence
+  language is detected first: English sentences go straight to the
+  model and are never run through a Korean-to-English translator. The model sees
   numbered sentences and replies with sentence numbers as JSON. If
   Korean input is unavailable, sentences are translated on this device
   first and the model still answers by number, so quotes stay in the
@@ -212,9 +223,14 @@ only after the user taps confirm.
   be transcribed with Whisper (onnx-community/whisper-base) through
   Transformers.js in a Web Worker. Long recordings are transcribed in
   30 second chunks with a 5 second stride, so calls longer than
-  30 seconds are not cut off. WebGPU uses fp16 and WASM uses q8, and a
-  WebGPU failure retries on WASM. The model file downloads once from
-  Hugging Face. The
+  30 seconds are not cut off. Recognition follows the screen language:
+  English on the English screen, Korean on the Korean screen. WebGPU
+  uses fp16 and WASM uses q8, and a WebGPU failure retries on WASM.
+  The model files download once from Hugging Face and are about
+  77 MB on the q8 path and about 146 MB on the fp16 path (encoder plus
+  decoder, from the Hugging Face file listing, plus the runtime), so
+  roughly 77-146 MB depending on the device; the app states this
+  before you start. The
   audio is decoded and transcribed on this device and is never uploaded.
   The transcript is shown as editable text first, with a warning to
   check dates and numbers, and failure falls back to typing or the
@@ -229,8 +245,9 @@ Measured status (2026-12-15): Whisper transcribed a synthetic Korean
 sample on this device with one error, 한불 where the sample said 환불.
 The Translator and Prompt APIs were unavailable in the tested browser,
 and the rule fallback produced the receipt as before. Translator and
-Prompt behaviour, the Whisper download size, and accuracy on real calls
-remain unmeasured, so no accuracy or speed claim is made for them.
+Prompt behaviour and accuracy on real calls remain unmeasured, so no
+accuracy or speed claim is made for them. The Whisper download size
+above is from the model file listing, not a measured download.
 
 ## Run it
 
@@ -249,7 +266,7 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **224/224** in total.
+test suite passes **228/228** in total.
 
 ## Deploy with Amplify
 
