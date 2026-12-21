@@ -25,7 +25,7 @@ function runScenarioInUi(id) {
   const { document } = dom.window;
   document.querySelector('[data-go="demo"]').click();
   const sel = document.getElementById('v4-scenario');
-  assert.equal(sel.options.length, 20, 'demo scenario dropdown should list 20 scenarios');
+  assert.equal(sel.options.length, 26, 'demo dropdown: 6 English synthetic + 20 Korean scenarios');
   sel.value = id;
   document.getElementById('v4-demo-go').click();
   const result = document.getElementById('v4-result');
@@ -53,7 +53,7 @@ test('UI: demo dropdown labels have no undefined in either language', () => {
   for (const lang of ['en', 'ko']) {
     const dom = makeDom(`https://callreceipt.example/?lang=${lang}`);
     const labels = [...dom.window.document.getElementById('v4-scenario').options].map(o => o.textContent);
-    assert.equal(labels.length, 20);
+    assert.equal(labels.length, 26);
     for (const label of labels) assert.doesNotMatch(label, /undefined/);
     dom.window.close();
   }

@@ -55,13 +55,13 @@ function visibleText(dom, screenName) {
   }
   return parts.join('\n');
 }
-const SCREENS = ['home', 'q1', 'q2', 'q3', 'receipt', 'evidence', 'sms', 'demo', 'advanced', 'call', 'recording', 'list', 'more'];
+const SCREENS = ['home', 'q1', 'q2', 'q3', 'receipt', 'evidence', 'sms', 'demo', 'advanced', 'call', 'verify', 'list', 'more'];
 function audit(dom, lang) {
   const problems = [];
   for (const screen of SCREENS) {
     const text = visibleText(dom, screen);
     if (lang === 'ko') {
-      const cleaned = text.replace(/CallReceipt|English|Google|Apple|MB|\bCS\b|\bAI\b|\bSKT\b|\bKT\b|\bLG\b/g, '');
+      const cleaned = text.replace(/CallReceipt|English|Google|Apple|MB|Labs|commit|local|\bCS\b|\bAI\b|\bAWS\b|\bSKT\b|\bKT\b|\bLG\b/g, '');
       const latin = cleaned.match(/[A-Za-z]{2,}/g);
       if (latin) problems.push(`${screen}: ${[...new Set(latin)].join(', ')}`);
     } else {
@@ -75,7 +75,7 @@ function audit(dom, lang) {
 test('lang dictionary: same keys, ko has no English words, en has no Hangul', () => {
   assert.deepEqual(Object.keys(dict.ko).sort(), Object.keys(dict.en).sort());
   for (const [key, value] of Object.entries(dict.ko)) {
-    const cleaned = value.replace(/CallReceipt|English|Google|Apple|MB|\bCS\b|\bAI\b|\bSKT\b|\bKT\b|\bLG\b/g, '');
+    const cleaned = value.replace(/CallReceipt|English|Google|Apple|MB|Labs|commit|local|\bCS\b|\bAI\b|\bAWS\b|\bSKT\b|\bKT\b|\bLG\b/g, '');
     assert.doesNotMatch(cleaned, /[A-Za-z]{2,}/, `ko.${key}: ${value}`);
   }
   for (const [key, value] of Object.entries(dict.en)) {
@@ -194,11 +194,11 @@ test('lang build footer, noscript and load fallback', () => {
   const dom = makeDom('en');
   assert.equal(dom.window.__crReady, true);
   assert.equal(dom.window.document.getElementById('load-fallback').hidden, true);
-  assert.ok(dom.window.document.querySelector('footer').textContent.includes(`Version ${indexHtml.match(/"build_version":"Version ([0-9.]+)"/)[1]} · 2026-12-21`));
+  assert.ok(dom.window.document.querySelector('footer').textContent.includes(`Version ${indexHtml.match(/"build_version":"Version ([0-9.]+)"/)[1]} · 2026-12-22`));
   assert.match(dom.window.document.querySelector('footer').textContent, /Demo video/); assert.doesNotMatch(dom.window.document.querySelector('footer').textContent, /v6\.2/);
   dom.window.close();
   const ko = makeDom('ko');
-  assert.ok(ko.window.document.querySelector('footer').textContent.includes(`버전 ${indexHtml.match(/"build_version":"Version ([0-9.]+)"/)[1]} · 2026-12-21`));
+  assert.ok(ko.window.document.querySelector('footer').textContent.includes(`버전 ${indexHtml.match(/"build_version":"Version ([0-9.]+)"/)[1]} · 2026-12-22`));
   assert.match(ko.window.document.querySelector('footer').textContent, /데모 영상/); assert.doesNotMatch(ko.window.document.querySelector('footer').textContent, /v6\.2/);
   ko.window.close();
 });

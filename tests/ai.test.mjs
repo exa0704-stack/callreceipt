@@ -281,42 +281,14 @@ test('availability downloadable: buttons show, download waits for a tap', async 
   d.window.close();
 });
 
-test('AI-3 recording screen: notice, editable text, manual fallback path', () => {
-  const d = domWith('ko', {});
-  const doc = d.window.document;
-  const home = doc.querySelector('[data-screen="home"]');
-  assert.match(home.textContent, /녹음 파일로 만들기 \(실험\)/);
-  doc.querySelector('[data-go="recording"]').click();
-  const screen = doc.querySelector('[data-screen="recording"]');
-  assert.equal(screen.classList.contains('on'), true);
-  assert.match(screen.textContent, /모델 파일\(약 77~146MB/);
-  assert.match(screen.textContent, /녹음은 이 기기 밖으로 나가지 않아요/);
-  assert.match(screen.textContent, /날짜와 번호를 꼭 확인하세요/);
-  assert.equal(doc.getElementById('rec-file').accept, 'audio/*');
-  // No file chosen: stays on the screen with guidance, nothing breaks.
-  doc.getElementById('rec-start').click();
-  assert.match(doc.getElementById('rec-status').textContent, /파일을 고른 뒤/);
-  // Editable transcript fallback still makes a receipt.
-  doc.getElementById('rec-text').value = '다음 주 화요일까지 환불 처리해드리겠습니다.';
-  doc.getElementById('rec-make').click();
-  assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'), true);
-  assert.match(doc.getElementById('v4-result').textContent, /환불/);
-  d.window.close();
-});
-
-test('AI-3 worker source: Transformers.js Whisper from Hugging Face, no upload', () => {
+test('AI-3 no Whisper UI, Prompt AI lives in Labs', () => {
   const d = domWith('en', {});
-  const src = d.window.__crAI.WHISPER_WORKER_SOURCE;
-  assert.match(src, /@huggingface\/transformers/);
-  assert.match(src, /onnx-community\/whisper-base/);
-  assert.match(src, /allowLocalModels = false/);
-  assert.match(src, /webgpu/);
-  assert.match(src, /wasm/);
-  assert.match(src, /chunk_length_s: 30/);
-  assert.match(src, /stride_length_s: 5/);
-  assert.match(src, /device === 'webgpu' \? 'fp16' : 'q8'/);
-  assert.match(src, /loadTranscriber\('wasm'\)/);
-  assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|sendBeacon/);
+  const doc = d.window.document;
+  assert.equal(doc.querySelector('[data-screen="recording"]'), null);
+  assert.doesNotMatch(indexHtml, /whisper|huggingface|transformers/i);
+  const labs = doc.getElementById('labs-box');
+  assert.ok(labs && !labs.open, 'Labs is collapsed by default');
+  assert.ok(labs.contains(doc.getElementById('v4-ai-find')));
   d.window.close();
 });
 
@@ -362,26 +334,6 @@ test('AI-2 English sentences skip ko->en translation, Korean uses it', async () 
   assert.ok(ko.calls.translatorCreate.every((o) => o.sourceLanguage === 'ko' && o.targetLanguage === 'en'));
   assert.deepEqual(ko.calls.modelLangs, ['en']);
   ko.d.window.close();
-});
-
-test('AI-3 Whisper language follows screen language, size disclosed', () => {
-  const en = domWith('en', {});
-  const src = en.window.__crAI.WHISPER_WORKER_SOURCE;
-  assert.match(src, /transcribe\(event\.data\.audio, event\.data\.language\)/);
-  assert.match(src, /language === 'english' \? 'english' : 'korean'/);
-  assert.doesNotMatch(src, /language: 'korean'/);
-  const enScreen = en.window.document.querySelector('[data-screen="recording"]').textContent;
-  assert.match(enScreen, /Transcribes in English/);
-  assert.match(enScreen, /77-146 MB/);
-  assert.match(enScreen, /English recognition/);
-  assert.doesNotMatch(enScreen, /Korean recognition/);
-  en.window.close();
-  const ko = domWith('ko', {});
-  const koScreen = ko.window.document.querySelector('[data-screen="recording"]').textContent;
-  assert.match(koScreen, /한국어로 인식/);
-  assert.match(koScreen, /77~146MB/);
-  ko.window.close();
-  assert.match(indexHtml, /S\.lang==='en'\?'english':'korean'/);
 });
 
 test('share and calendar notes state the honest limits in both languages', () => {
