@@ -22,4 +22,4 @@ Change a number here first, then update README.md and article.md.
 | External stat | About 92,100 credit card complaints to the CFPB in 2024 |
 | Real use records | 2 genuine cases reconstructed from memory, plus 1 live seal test on 2026-12-22 |
 | Live app | https://callreceipt.amplify.app/ |
-| Demo video | https://youtu.be/Yq90u91k-yY (older screen, no seal scene yet) |
+| Demo video | https://youtu.be/34ID3oSnVGw |
