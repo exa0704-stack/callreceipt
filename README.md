@@ -93,7 +93,10 @@ Built for the **AWS Amplify Your Ideas** hackathon
   file on an iPhone was confirmed on 2026-12-20). The app says to check
   the calendar and delete the old event yourself; a Google Calendar
   event added through the link must also be deleted manually, and the
-  app hides the Google link once resolved. Long lines in the file are
+  app hides the Google link once resolved. The cancelled event itself
+  carries only a short user instruction (delete the old event if it is
+  still there); the unconfirmed iPhone behaviour is disclosed here and
+  in the article, not inside the calendar event. Long lines in the file are
   folded at 75 octets (RFC 5545), UTF-8 safe.
 - **Next step**. If the receipt is missing a case number or a date,
   the app tells you exactly what to ask for next, in the screen
@@ -266,7 +269,10 @@ cd tests && npm ci && npm test
 
 Expected results: the 20-scenario evaluation set reproduces the gold flags
 and case numbers **20/20** through the actual UI (jsdom), and the full
-test suite passes **228/228** in total.
+test suite passes **228/228** in total. Every DOM test pins the clock
+(2026-12-15), so relative dates such as "next Tuesday" give the same
+result on any run date, and GitHub Actions also runs the suite daily
+on a schedule to catch date-dependent regressions early.
 
 ## Deploy with Amplify
 
