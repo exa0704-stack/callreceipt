@@ -111,7 +111,7 @@ test('home text path after a tap receipt starts a clean receipt',()=>{
 test('footer new video and language, home calendar wording',()=>{
  const d=dom('https://x.example/?lang=ko');const doc=d.window.document;
  const video=[...doc.querySelectorAll('footer a')].find(a=>a.href.includes('youtu.be'));
- assert.equal(video.href,'https://youtu.be/Yq90u91k-yY');
+ assert.equal(video.href,'https://youtu.be/34ID3oSnVGw');
  assert.equal(video.textContent,'데모 영상');
  assert.match(doc.querySelector('footer').textContent,/이 기기 안에서만 동작/);assert.doesNotMatch(doc.querySelector('footer').textContent,/Lambda|DynamoDB|AI API/);
  assert.match(doc.querySelector('[data-screen="home"]').textContent,/캘린더 알림을 추가/);
