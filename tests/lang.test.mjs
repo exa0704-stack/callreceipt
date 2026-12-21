@@ -11,10 +11,13 @@ import { indexHtml, extract, parseSms } from './engine.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dict = JSON.parse(indexHtml.match(/const I18N=(\{[\s\S]*?\});\n/)[1]);
 
+// Pin the clock so relative dates never depend on the run date.
+function pinClock(window,iso='2026-12-15'){const Real=window.Date;const fixed=Real.parse(iso+'T12:00:00Z');window.Date=class extends Real{constructor(...a){super(...(a.length?a:[fixed]));}static now(){return fixed;}};}
 function makeDom(lang, hash = '') {
   return new JSDOM(indexHtml, {
     url: `https://x.example/?lang=${lang}${hash}`,
     runScripts: 'dangerously',
+    beforeParse(window) { pinClock(window); },
   });
 }
 function tapReceipt(doc) {
@@ -205,6 +208,7 @@ function makeDomCustom(url, setup) {
     url,
     runScripts: 'dangerously',
     beforeParse(window) {
+      pinClock(window);
       Object.defineProperty(window.navigator, 'language', { value: 'ko-KR' });
       if (setup) setup(window);
     },

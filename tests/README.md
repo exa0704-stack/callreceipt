@@ -1,6 +1,9 @@
 # CallReceipt tests
 
 Reproducible tests for the shipped single-page app in [`../index.html`](../index.html).
+Every DOM test pins the clock to 2026-12-15, so relative dates give the
+same result on any run date; GitHub Actions runs the suite on push, on
+pull requests, and daily on a schedule.
 They test the code that is actually deployed, nothing here copies the engine:
 
 - **`extract.test.mjs`** (31 tests), unit tests. `engine.mjs` slices the inline

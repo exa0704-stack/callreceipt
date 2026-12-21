@@ -107,11 +107,22 @@ test('timeout: a slow model answer is abandoned', async () => {
   assert.equal(await withTimeout(Promise.resolve('ok'), 1000), 'ok');
 });
 
+// Pin the clock: relative deadlines ("next Tuesday") must not depend on
+// the day the suite happens to run. 2026-12-15 is a Tuesday, so
+// "다음 주 화요일" is 2026-12-22 on every run date.
+function pinClock(window, iso = '2026-12-15') {
+  const Real = window.Date;
+  const fixed = Real.parse(iso + 'T12:00:00Z');
+  window.Date = class extends Real {
+    constructor(...a) { super(...(a.length ? a : [fixed])); }
+    static now() { return fixed; }
+  };
+}
 function domWith(lang, fakes) {
   return new JSDOM(indexHtml, {
     url: `https://x.example/?lang=${lang}`,
     runScripts: 'dangerously',
-    beforeParse(window) { Object.assign(window, fakes); },
+    beforeParse(window) { pinClock(window); Object.assign(window, fakes); },
   });
 }
 const tick = () => new Promise((r) => setTimeout(r, 30));

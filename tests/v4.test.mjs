@@ -12,7 +12,9 @@ EN.forEach(([txt,want],i)=>test('English SMS '+(i+1),()=>{const r=parseSms(txt,{
 for(const [txt,due] of [['by tomorrow','2026-12-16'],['today','2026-12-15'],['December 18','2026-12-18'],['12/18','2026-12-18'],['end of the month','2026-12-31'],['3 to 5 business days','2026-12-22']])
  test('English deadline '+txt,()=>assert.equal(parseDeadline(txt,C).due,due));
 test('English vague promise flagged',()=>{const r=extract([{text:'We will process your refund as soon as possible.'}],{callDate:C});assert.ok(r.flags.includes('NO_DEADLINE'));assert.equal(r.promises[0].what,'refund');});
-function dom(url='https://x.example/?lang=en'){return new JSDOM(indexHtml,{url,runScripts:'dangerously'});}
+// Pin the clock so relative dates never depend on the run date.
+function pinClock(window,iso='2026-12-15'){const Real=window.Date;const fixed=Real.parse(iso+'T12:00:00Z');window.Date=class extends Real{constructor(...a){super(...(a.length?a:[fixed]));}static now(){return fixed;}};}
+function dom(url='https://x.example/?lang=en'){return new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:pinClock});}
 test('i18n keys match',()=>{const m=indexHtml.match(/const I18N=(\{[\s\S]*?\});\n/);const dict=JSON.parse(m[1]);assert.deepEqual(Object.keys(dict.ko).sort(),Object.keys(dict.en).sort());});
 test('lang param ko',()=>{const d=dom('https://x.example/?lang=ko');assert.equal(d.window.document.documentElement.lang,'ko');assert.match(d.window.document.body.textContent,/방금 고객센터/);d.window.close();});
 test('lang toggle en to ko',()=>{const d=dom();d.window.document.querySelector('[data-lang="ko"]').click();assert.match(d.window.document.querySelector('[data-screen="home"]').textContent,/방금 통화했어요/);d.window.close();});
@@ -144,7 +146,7 @@ test('Korean shared link opens on the receipt screen',async()=>{
   promises:[{what:'refund',due:'2026-12-22',dueFrom:null,conditional:false,status:'final',quote:'다음 주 화요일까지 환불 처리해드리겠습니다.'}],
   flags:['NO_CASE_NUMBER']};
  const d=new JSDOM(indexHtml,{url:'https://x.example/?lang=ko&r=oldsharelink123456',runScripts:'dangerously',
-  beforeParse(window){window.fetch=()=>Promise.resolve({ok:true,json:async()=>({receipt,expiresAt:1799882070})});}});
+  beforeParse(window){pinClock(window);window.fetch=()=>Promise.resolve({ok:true,json:async()=>({receipt,expiresAt:1799882070})});}});
  await new Promise(r=>setTimeout(r,500));
  const doc=d.window.document;
  assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'),true);

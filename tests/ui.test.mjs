@@ -13,8 +13,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const scenarios = JSON.parse(readFileSync(join(here, 'scenarios_ko.json'), 'utf8'));
 assert.equal(scenarios.length, 20, 'expected 20 gold scenarios');
 
+// Pin the clock so relative dates never depend on the run date.
+function pinClock(window,iso='2026-12-15'){const Real=window.Date;const fixed=Real.parse(iso+'T12:00:00Z');window.Date=class extends Real{constructor(...a){super(...(a.length?a:[fixed]));}static now(){return fixed;}};}
 function makeDom(url='https://callreceipt.example/?lang=en', opts={}) {
-  return new JSDOM(indexHtml, { url, runScripts: 'dangerously', ...opts });
+  const { beforeParse, ...rest } = opts;
+  return new JSDOM(indexHtml, { url, runScripts: 'dangerously', ...rest,
+    beforeParse(window) { pinClock(window); if (beforeParse) beforeParse(window); } });
 }
 function runScenarioInUi(id) {
   const dom = makeDom();
@@ -167,8 +171,7 @@ test('UI: tap receipt has no null quote, timeline included', () => {
   document.querySelector('[data-v4when="tomorrow"]').click();
   document.getElementById('v4-case-no').click();
   document.getElementById('wanted-btn').click();
-  const wanted = new Date(); wanted.setDate(wanted.getDate() + 1);
-  document.getElementById('wanted-date').value = wanted.toLocaleDateString('en-CA');
+  document.getElementById('wanted-date').value = '2026-12-16'; // pinned today + 1
   document.getElementById('wanted-apply').click();
   let result = document.getElementById('v4-result').textContent;
   assert.match(result, /They promised/);

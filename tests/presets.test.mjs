@@ -1,6 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {JSDOM} from 'jsdom';
 import {indexHtml,addBusinessDays,parseDeadline,makeTapReceipt,reminderPromise,promiseToIcs,receiptUid,addFollowUpCall,resolveReceipt} from './engine.mjs';
-const dom=(url='https://x.example/?lang=en',setup)=>new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:setup});
+// Pin the clock so relative dates never depend on the run date.
+function pinClock(window,iso='2026-12-15'){const Real=window.Date;const fixed=Real.parse(iso+'T12:00:00Z');window.Date=class extends Real{constructor(...a){super(...(a.length?a:[fixed]));}static now(){return fixed;}};}
+const dom=(url='https://x.example/?lang=en',setup)=>new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:w=>{pinClock(w);if(setup)setup(w);}});
 test('presets counts and verified numbers only',()=>{
  const presets=[...indexHtml.matchAll(/\['([^']+)','(?:card|bank|fintech|shop|telecom)'(?:,'([^']+)')?\]/g)];
  assert.equal(presets.length,42);
@@ -252,6 +254,8 @@ test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
  const ics=await new Promise((res,rej)=>{const fr=new d.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(d.window.__icsBlob);});
  assert.match(ics,/METHOD:CANCEL/);assert.match(ics,/STATUS:CANCELLED/);assert.match(ics,/SEQUENCE:2/);
  assert.match(ics,/SUMMARY:Cancelled: Check the refund promise/);
+ assert.match(ics.replace(/\r\n /g,''),/DESCRIPTION:This is resolved\. If the old event is still there\\, delete it yourself\./);
+ assert.doesNotMatch(ics,/unconfirmed|standards-compliant cancellation \(METHOD/);
  assert.match(doc.getElementById('v4-more-out').textContent,/cancellation file is ready/);
  d.window.close();
  const ko=dom('https://x.example/?lang=ko',w=>{w.URL.createObjectURL=blob=>{w.__icsBlob=blob;return 'blob:test';};w.URL.revokeObjectURL=()=>{};});const kdoc=ko.window.document;
@@ -266,6 +270,8 @@ test('resolved UI hides google, shows note, downloads cancelled ics',async()=>{
  kdoc.getElementById('v4-ics').click();
  const kics=await new Promise((res,rej)=>{const fr=new ko.window.FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsText(ko.window.__icsBlob);});
  assert.match(kics,/SUMMARY:취소됨: 환불 약속 확인/);
+ assert.match(kics.replace(/\r\n /g,''),/DESCRIPTION:처리 완료됐어요\. 이전 일정이 남아 있으면 직접 지워 주세요\./);
+ assert.doesNotMatch(kics,/확인하지 못했으니|표준 취소 파일을 만들어요/);
  assert.doesNotMatch(kics,/SUMMARY:날짜를 다시 물어보기/);
  ko.window.close();});
 test('Chase personal banking versus credit card guidance',()=>{
