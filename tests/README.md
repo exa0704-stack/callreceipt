@@ -73,14 +73,14 @@ npm run test:ui     # 29/29
 `npm test` ends with (durations vary):
 
 ```
-ℹ tests 242
+ℹ tests 248
 ℹ suites 0
-ℹ pass 242
+ℹ pass 248
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
 ```
 
-i.e. **242/242 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
+i.e. **248/248 tests** including v3, v4, v5 language, style, and v6 on-device AI tests (flags + case numbers
 matching gold for all 20 demo calls), exit code 0.

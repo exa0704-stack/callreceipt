@@ -1,6 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,readdirSync} from 'node:fs';import {join,dirname} from 'node:path';import {fileURLToPath} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
-const files=['index.html','README.md','backend/README.md',...readdirSync(join(root,'docs')).filter(f=>f.endsWith('.md')).map(f=>'docs/'+f)];
-for(const f of files)test('style no dash ellipsis arrow '+f,()=>{const s=readFileSync(join(root,f),'utf8');assert.doesNotMatch(s,/[—–…→]/);});
-test('style banned words',()=>{const s=files.map(f=>readFileSync(join(root,f),'utf8')).join('\n').toLowerCase();for(const w of ['seamless','robust','leverage','empower','delve','game-changer','unlock','elevate'])assert.ok(!s.includes(w),w);});
-test('style no hashtag badge or cost badge in app',()=>{const s=readFileSync(join(root,'index.html'),'utf8');assert.doesNotMatch(s,/#daily-life|Running cost/);});
+const read=f=>readFileSync(join(root,f),'utf8');
+const files=['index.html','README.md','article.md','backend/README.md',...readdirSync(join(root,'docs')).filter(f=>f.endsWith('.md')).map(f=>'docs/'+f)];
+for(const f of files)test('style no dash ellipsis arrow '+f,()=>{const s=read(f);assert.doesNotMatch(s,/[—–…→]/);});
+test('style banned words',()=>{const s=files.map(f=>read(f)).join('\n').toLowerCase();for(const w of ['seamless','robust','leverage','empower','delve','game-changer','unlock','elevate'])assert.ok(!s.includes(w),w);});
+test('style no hashtag badge or cost badge in app',()=>{const s=read('index.html');assert.doesNotMatch(s,/#daily-life|Running cost/);});
+test('style public docs no smart quotes middle dot or not just',()=>{for(const f of ['README.md','article.md','docs/facts.md']){const s=read(f);assert.doesNotMatch(s,/[·“”‘’]/,f);assert.ok(!/not just/i.test(s),f);}});
+test('style public docs carry no removed transcription claims',()=>{for(const f of ['README.md','article.md']){assert.ok(!/whisper/i.test(read(f)),f);}});
+test('style facts numbers match README and article',()=>{const facts=read('docs/facts.md');const docs=[read('README.md'),read('article.md')];for(const n of ['8.0','248','42','36 of 42','35','$180','$0','400','30 days','92,100']){assert.ok(facts.includes(n),'facts '+n);for(const d of docs)assert.ok(d.includes(n),'doc '+n);}});
+test('style article required headings and word counts',()=>{const a=read('article.md');for(const h of ['## The problem','## The aha moment','## What I built','## How I built it on Amplify','## Real use','## What it costs to run','## A tip for builders','## Lessons learned and limits'])assert.ok(a.includes(h),h);const aw=a.split(/\s+/).filter(Boolean).length;assert.ok(aw>=900&&aw<=1200,'article words '+aw);const rw=read('README.md').split(/\s+/).filter(Boolean).length;assert.ok(rw<=1200,'readme words '+rw);});
