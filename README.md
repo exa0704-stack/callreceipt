@@ -19,8 +19,8 @@ Built for the **AWS Amplify Your Ideas** hackathon
 - **Three questions.** One question per screen. Answer what they will do, by
   when, and whether you got a case number. Optional company preset chips
   cover 24 Korean and 18 US companies, including the Korean telecom
-  carriers SKT, KT, and LG U+. Numbers verified from official
-  company sites are filled in for 36 of the 42 presets. The other 6
+  carriers SKT, KT, and LG U+. Numbers are filled in for 36 of the 42 presets: 35 confirmed on
+  official company sites, and 1 (Coupang) only partially confirmed. The other 6
   (Citi, AT&T, Verizon, Amazon, Xfinity, and Naver Pay) fill the name
   only, because no single official main number could be confirmed.
   No transcript and no typing
@@ -150,7 +150,10 @@ is basic. It covers common dates, case numbers, and promise wording in
 pasted messages. The footer shows the build version and date, and
 `customHttp.yml` asks the host not to cache `index.html`. Honest status:
 that file is committed, but Amplify Gen 3 did not apply it, and the live
-site was observed serving `Cache-Control: public, max-age=3`. A console
+site was observed serving `Cache-Control: public, max-age=3,
+  s-maxage=31536000, stale-while-revalidate=31536000`, so browsers
+  recheck after 3 seconds but the CDN may serve a stale copy for up
+  to a year while revalidating. A console
 custom-header setting may exist as another route, but that path has not
 been verified here, so no claim is made that it is impossible or free.
 The footer build version is the reliable way to check which version a
@@ -183,8 +186,8 @@ passes **228/228**, including v3, v4, v5, and v6 screen, language separation, En
 Honest holdout result (2026-12-20): 10 new synthetic dialogues
 (refund, callback, delivery, card block, transfer proof, charge dispute;
 [`tests/holdout.json`](tests/holdout.json)) were written with gold flags
-before the engine was run on them, and the engine was not tuned to them
-afterwards. First run: flags **10/10**, case numbers **9/10**, exact
+before the engine was run on them, and the engine was not tuned to
+  them before that first run. First run: flags **10/10**, case numbers **9/10**, exact
 (flags and case number together) **9/10**. The one miss was an English
 "Your case number is CD-9988" sentence, where the extractor returned the
 word "number" instead of the case number. That generic bug was fixed
