@@ -1,4 +1,24 @@
-# CallReceipt share-link backend
+# CallReceipt backend: share links + seal chain
+
+Seal chain (P1 local, not yet deployed): `POST /seal` with
+`{"hash":"<64 hex>","prev":null,"v":1}` stores only the hash, the
+previous seal id, and the server time (`sealedAt`, UTC) in the same
+DynamoDB table (`pk=SEAL#<hash>`), TTL 400 days. Re-sealing the same
+hash returns the original record (first seal wins). `GET /seal/{hash}`
+returns the seal and its chain, newest first, with `chainComplete`.
+Body cap 1 KB, unknown fields rejected (400), CORS locked to
+https://callreceipt.amplify.app by the Function URL config. Logic is in
+`src/core.mjs` (dependency-free, unit-tested with a fake store in
+`tests/backend.test.mjs`); `src/handler.mjs` only adapts DynamoDB.
+A seal proves the hash existed by `sealedAt`. It does not prove who
+wrote the receipt, that a call happened, or that the content is true.
+Reserved concurrency 2 is specified but not set in `template.yaml`:
+the account concurrency limit is 10, which blocks it. Request a limit
+increase (free) before setting it; until then the invocation alarm and
+the emergency throttle below are the guardrails. Deploying the seal
+routes is a code-only update of the existing function (same table, same
+IAM GetItem/PutItem); verify with the curl examples at the bottom after
+the share examples, then capture the billing screen ($0) as evidence.
 
 Architecture: Browser -> Lambda Function URL (no API Gateway) -> DynamoDB
 provisioned 5 RCU / 5 WCU (inside always-free 25/25), TTL 30 days.
@@ -53,6 +73,13 @@ commit + push; Amplify redeploys. Verify:
 curl -X POST "$SHARE_API/share" -H 'content-type: application/json' \
   -d '{"receipt":{"callDate":"2027-01-04","caseNumber":"MP-1","requests":[],"promises":[],"flags":["NO_DEADLINE"]}}'
 curl "$SHARE_API/share/<shareId>"
+# seal chain (after deploying the P1 code update)
+H=$(printf 'test-receipt' | sha256sum | cut -d' ' -f1)
+curl -X POST "$SHARE_API/seal" -H 'content-type: application/json' \
+  -d "{\"hash\":\"$H\",\"prev\":null,\"v\":1}"
+curl "$SHARE_API/seal/$H"
+curl -X POST "$SHARE_API/seal" -H 'content-type: application/json' \
+  -d '{"hash":"bad","prev":null,"v":1}'   # expect 400
 ```
 Rollback: `sam delete --stack-name callreceipt-share --region ap-southeast-2`
 and set SHARE_API back to ''.
