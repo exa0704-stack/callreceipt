@@ -2,7 +2,7 @@
 
 Live app, no sign-in: https://callreceipt.amplify.app/
 Code: https://github.com/exa0704-stack/callreceipt
-Demo video: https://youtu.be/Yq90u91k-yY (older screen, seal scene pending)
+Demo video: https://youtu.be/34ID3oSnVGw
 
 ## The problem
 
@@ -112,8 +112,7 @@ stores nothing worth stealing.
 - The previous-seal link is claimed by the client. The server does
   not verify that a chain is honest.
 - Real use is small and partly reconstructed. No usability test with
-  strangers has been run yet. The demo video still shows an older
-  screen without the seal scene.
+  strangers has been run yet.
 - Experimental on-device AI lives in a folded Labs menu. In the
   tested Chrome the Prompt API was unavailable and the app hid the AI
   button. That fallback is tested. Model quality is unmeasured and

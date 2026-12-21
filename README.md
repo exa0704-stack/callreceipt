@@ -12,7 +12,7 @@ deadline, every change is sealed too.**
 
 - Live app, no sign-in: https://callreceipt.amplify.app/
 - Article: https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline
-- Demo video: https://youtu.be/Yq90u91k-yY (older screen, seal scene pending)
+- Demo video: https://youtu.be/34ID3oSnVGw
 
 AWS Amplify Your Ideas hackathon, Daily Life Enhancement. Version 8.0,
 2026-12-22, one static file of about 167 KB.
@@ -128,7 +128,6 @@ Amplify skill was used in this build; see `docs/agent-toolkit-log.md`.
   verify that a chain is honest.
 - Real use is two reconstructed cases and one live seal test. No
   usability test with strangers has been run yet.
-- The demo video shows an older screen without the seal scene.
 - On-device AI is unmeasured on a real model. In tested Chrome the
   Prompt API was unavailable and the app hid the AI button. The
   fallback is tested; model quality is not claimed.
