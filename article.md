@@ -79,12 +79,13 @@ Korean and 6 English, are labeled synthetic.
 
 | Record | What happened | Status |
 |---|---|---|
-| Home-shopping jeans, author | Delivered in the app, never arrived. Callback promised, no case number, three silent days, then an apology | Genuine, reconstructed from memory |
-| Home-shopping refund, acquaintance | Refund promised by Tuesday, moved to the next Monday with a card-company excuse | Genuine, reconstructed from memory |
-| Live seal test, 2026-12-22 | Seal created and looked up on the deployed Lambda, bad hash rejected with HTTP 400 | Measured live |
+| Home-shopping jeans, author | Delivered in app, never arrived. Callback promised, no case number, three silent days, then apology | Genuine, reconstructed from memory |
+| Home-shopping refund, acquaintance | Refund promised by Tuesday, moved to next Monday | Genuine, reconstructed from memory |
+| AI assistant calls, 2026-12-22 | KT: plan change prorated, once a month. Hanjin: pickup in about 3 days. GS SHOP: refund within 7 days after return arrives. T-Mobile: next cycle, reference 301784360 | Real calls by an AI assistant, not the author. Policy answers only, nothing resolved |
+| Refused AI calls, 2026-12-22 | Shinhan, Hyundai, Samsung Card, and Chase refused an AI caller. FedEx gave IVR only | Real attempts, no promise received |
+| Live seal test, 2026-12-22 | Seal created, looked up, bad hash rejected HTTP 400 | Measured live |
 
-That is the whole record today. It does not prove usefulness at
-scale. It does prove the loop closes.
+This does not prove usefulness at scale.
 
 ## What it costs to run
 
@@ -111,7 +112,7 @@ stores nothing worth stealing.
   after the call is what gives the record weight, and the app says so.
 - The previous-seal link is claimed by the client. The server does
   not verify that a chain is honest.
-- Real use is small and partly reconstructed. No usability test with
+- Real use is small, partly reconstructed, and the 2026-12-22 calls were placed by an AI assistant, not the author. No usability test with
   strangers has been run yet.
 - Experimental on-device AI lives in a folded Labs menu. In the
   tested Chrome the Prompt API was unavailable and the app hid the AI
@@ -124,9 +125,7 @@ stores nothing worth stealing.
 - The Coupang number is partially confirmed, Korean 2028 holidays are
   provisional, and the footer commit label is a local placeholder.
 - Every number in this article comes from one facts file in the
-  repository, checked by tests, because an outside reviewer once
-  found my documents disagreeing with each other. That check now runs
-  before a human has to.
+  repository, checked by tests, after documents once disagreed.
 
 This is not legal advice. A receipt is a record you wrote yourself.
 CallReceipt makes its timing hard to dispute, and that is enough to

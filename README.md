@@ -4,7 +4,7 @@
 
 Exa ordered jeans. The app said delivered. Nothing arrived. The call
 center promised a callback tomorrow, then said nothing for three days.
-When Exa called again, the only record of that promise was memory.
+Only memory remained.
 
 **CallReceipt turns a customer-service promise into a sealed record.
 Your phone writes it down. AWS seals the time. If the company moves the
@@ -37,7 +37,7 @@ synthetic.
 ## How the seal works
 
 A browser cannot prove when a record was written; the device clock can
-be changed. That is the one job AWS does here.
+be changed. AWS does that job.
 
 ```
 Your phone                          AWS (ap-southeast-2)
@@ -74,8 +74,7 @@ Your phone                          AWS (ap-southeast-2)
   ready-to-copy complaint for the right agency: CFPB, FCC, or FTC in
   the US; the Financial Supervisory Service, the telecom dispute
   committee, or the 1372 consumer center in Korea. The draft includes
-  the seal chain summary. You review and submit it yourself.
-- **Share link.** Optional. Only the receipt quotes and case number
+  the seal chain summary. - **Share link.** Optional. Only the receipt quotes and case number
   are stored, for 30 days, behind an unguessable link.
 - **Labs.** Experimental on-device AI, folded away. Rules decide every
   receipt; AI output must pass an evidence check first.
@@ -84,12 +83,13 @@ Your phone                          AWS (ap-southeast-2)
 
 | Record | What happened | Status |
 |---|---|---|
-| Home-shopping jeans, author | App said delivered, nothing arrived. Callback promised by the next day, no case number. Three days later the company blamed delivery delay and a handover failure, and only apologized | Genuine case, reconstructed from memory, re-entered 2026-12-15 |
-| Home-shopping refund, acquaintance | Wrong size, refund promised by the next Tuesday, then moved to the following Monday with a card-company excuse | Genuine case, reconstructed from memory, re-entered 2026-12-15 |
-| Live seal test, 2026-12-22 | Seal created, looked up, and a bad hash rejected with HTTP 400 against the deployed Lambda | Measured on the live backend |
+| Home-shopping jeans, author | Delivered in app, never arrived. Callback promised, no case number, three silent days, then apology | Genuine, reconstructed from memory |
+| Home-shopping refund, acquaintance | Refund promised by Tuesday, moved to next Monday | Genuine, reconstructed from memory |
+| AI assistant calls, 2026-12-22 | KT: plan change prorated, once a month. Hanjin: pickup in about 3 days. GS SHOP: refund within 7 days after return arrives. T-Mobile: next cycle, reference 301784360 | Real calls by an AI assistant, not the author. Policy answers only, nothing resolved |
+| Refused AI calls, 2026-12-22 | Shinhan, Hyundai, Samsung Card, and Chase refused an AI caller. FedEx gave IVR only | Real attempts, no promise received |
+| Live seal test, 2026-12-22 | Seal created, looked up, bad hash rejected HTTP 400 | Measured live |
 
-That is the whole record today, and it is small. About 92,100 credit
-card complaints reached the CFPB in 2024, so the problem is not.
+About 92,100 credit card complaints reached the CFPB in 2024.
 
 ## What it costs to run
 
@@ -126,7 +126,7 @@ Amplify skill was used in this build; see `docs/agent-toolkit-log.md`.
   call is what gives the record weight.
 - The previous-seal link is claimed by the client. The server does not
   verify that a chain is honest.
-- Real use is two reconstructed cases and one live seal test. No
+- Real use is two reconstructed cases, AI assistant policy calls, and one live seal test. No
   usability test with strangers has been run yet.
 - On-device AI is unmeasured on a real model. In tested Chrome the
   Prompt API was unavailable and the app hid the AI button. The
