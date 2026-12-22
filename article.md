@@ -58,18 +58,16 @@ center in Korea. The draft carries the seal chain summary.
 
 ## How I built it on Amplify
 
-The app is one static HTML file of about 167 KB, hosted on AWS
-Amplify, version 8.0 as of 2026-12-22. English is the default and
-Korean is one tap away, because the first screen should need no
-explanation. The backend is one Lambda Function URL and one DynamoDB
+The app is one static HTML file of about 169 KB, hosted on AWS
+Amplify, version 8.0 as of 2026-12-22. English is default, Korean one tap away. The backend is one Lambda Function URL and one DynamoDB
 table in ap-southeast-2. It serves two routes: seal, which stores a
 hash and time for 400 days, and an optional share link, which stores
-receipt quotes and a case number for 30 days.
+receipt quotes and a case number for 30 days. Creators can delete it early; only the token hash is stored.
 
 I used the Amplify skill from the AWS Agent Toolkit, installed for
 Kiro, and kept the genuine log in the repository.
 
-248 automated checks pass, with clocks pinned so results do not
+252 automated checks pass, with clocks pinned so results do not
 depend on the run date. CI runs on every push and once a day. A
 synthetic holdout set scored 9/10 exact on its first run and 10/10
 after a fix; the rerun is not a holdout result. Synthetic demos, 20

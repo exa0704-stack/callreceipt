@@ -15,7 +15,7 @@ deadline, every change is sealed too.**
 - Demo video: https://youtu.be/34ID3oSnVGw
 
 AWS Amplify Your Ideas hackathon, Daily Life Enhancement. Version 8.0,
-2026-12-22, one static file of about 167 KB.
+2026-12-22, one static file of about 169 KB.
 
 ## Try it in two minutes
 
@@ -75,7 +75,7 @@ Your phone                          AWS (ap-southeast-2)
   the US; the Financial Supervisory Service, the telecom dispute
   committee, or the 1372 consumer center in Korea. The draft includes
   the seal chain summary. - **Share link.** Optional. Only the receipt quotes and case number
-  are stored, for 30 days, behind an unguessable link.
+  are stored, for 30 days, behind an unguessable link. Creators can delete shares early with a one-time token; only its hash is stored.
 - **Labs.** Experimental on-device AI, folded away. Rules decide every
   receipt; AI output must pass an evidence check first.
 
@@ -109,7 +109,7 @@ folder with any static host.
 cd tests && npm ci && npm test
 ```
 
-248 automated checks pass, with clocks pinned so results do not depend
+252 automated checks pass, with clocks pinned so results do not depend
 on the run date. CI runs on every push and once a day. A synthetic
 holdout set scored 9/10 exact on its first run and 10/10 after a fix;
 the rerun is not a holdout result, and neither number is real-call
