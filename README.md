@@ -12,7 +12,7 @@ deadline, every change is sealed too.**
 
 - Live app, no sign-in: https://callreceipt.amplify.app/
 - Article: https://builder.aws.com/content/3NQObwhB7sOMBQc0iuQxl4Sx4Pl/callreceipt-well-process-it-soon-is-not-a-deadline
-- Demo video: https://youtu.be/34ID3oSnVGw
+- Demo video: https://youtu.be/PdoDAQG6U2U
 
 AWS Amplify Your Ideas hackathon, Daily Life Enhancement. Version 8.0,
 2026-12-22, one static file of about 169 KB.
@@ -109,7 +109,7 @@ folder with any static host.
 cd tests && npm ci && npm test
 ```
 
-252 automated checks pass, with clocks pinned so results do not depend
+253 automated checks pass, with clocks pinned so results do not depend
 on the run date. CI runs on every push and once a day. A synthetic
 holdout set scored 9/10 exact on its first run and 10/10 after a fix;
 the rerun is not a holdout result, and neither number is real-call

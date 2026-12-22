@@ -2,7 +2,7 @@
 
 Live app, no sign-in: https://callreceipt.amplify.app/
 Code: https://github.com/exa0704-stack/callreceipt
-Demo video: https://youtu.be/34ID3oSnVGw
+Demo video: https://youtu.be/PdoDAQG6U2U
 
 ## The problem
 
@@ -67,7 +67,7 @@ receipt quotes and a case number for 30 days. Creators can delete it early; only
 I used the Amplify skill from the AWS Agent Toolkit, installed for
 Kiro, and kept the genuine log in the repository.
 
-252 automated checks pass, with clocks pinned so results do not
+253 automated checks pass, with clocks pinned so results do not
 depend on the run date. CI runs on every push and once a day. A
 synthetic holdout set scored 9/10 exact on its first run and 10/10
 after a fix; the rerun is not a holdout result. Synthetic demos, 20
