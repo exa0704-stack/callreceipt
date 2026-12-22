@@ -9,11 +9,11 @@ function pinClock(window, iso = '2026-12-15') {
   const Real = window.Date; const fixed = Real.parse(iso + 'T12:00:00Z');
   window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } };
 }
-function makeDom(fetchImpl) {
+function makeDom(fetchImpl, iso = '2026-12-15') {
   return new JSDOM(indexHtml, {
     url: 'https://callreceipt.example/?lang=en', runScripts: 'dangerously',
     beforeParse(window) {
-      pinClock(window);
+      pinClock(window, iso);
       Object.defineProperty(window, 'crypto', { value: webcrypto });
       window.fetch = fetchImpl;
     },
@@ -126,13 +126,24 @@ test('english demos: 6 synthetic, first on English screen, receipt works', async
 });
 
 test('complaint draft includes seal chain summary', async () => {
+  // Pin both sides of the deadline so this never depends on the run date:
+  // receipt made 2026-12-15, due tomorrow (2026-12-16), complaint opened
+  // after the due date on 2026-12-17.
   const dom = makeDom(async (url, opts) => {
     const body = JSON.parse(opts.body);
     return { ok: true, status: 200, json: async () => ({ sealId: 'seal_' + body.hash, hash: body.hash, prev: null, sealedAt: '2026-12-15T03:00:00.000Z' }) };
-  });
+  }, '2026-12-15');
   const doc = dom.window.document;
   tapReceipt(doc);
   doc.getElementById('v4-seal').click(); await tick();
+  pinClock(dom.window, '2026-12-17');
+  doc.querySelector('[data-go="more"]').click();
+  doc.querySelector('[data-screen="more"] [data-go="receipt"]').click();
+  doc.querySelector('[data-go="more"]').click();
+  assert.equal(doc.getElementById('v4-complaint').hidden, false);
+  doc.getElementById('v4-complaint').click();
+  assert.equal(doc.getElementById('complaint-wrap').hidden, false);
+  assert.match(doc.getElementById('complaint-preview').textContent, /promised date \(2026-12-16\) has passed/);
   assert.match(doc.getElementById('complaint-preview').textContent, /Sealed record: seal_[0-9a-f]{64} at 2026-12-15/);
   dom.window.close();
 });
