@@ -56,14 +56,14 @@ Resources:
       Policies:
         - Statement:
           - Effect: Allow
-            Action: [dynamodb:GetItem, dynamodb:PutItem]
+            Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
             Resource: !GetAtt SharesTable.Arn
       FunctionUrlConfig:
         AuthType: NONE
         Cors:
           AllowOrigins: [!Ref AllowedOrigin]
-          AllowMethods: [GET, POST]
-          AllowHeaders: [content-type]
+          AllowMethods: [GET, POST, DELETE]
+          AllowHeaders: [content-type, x-delete-token]
           MaxAge: 3600
   InvocationAlarm:
     Type: AWS::CloudWatch::Alarm

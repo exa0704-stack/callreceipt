@@ -22,7 +22,7 @@ the share examples, then capture the billing screen ($0) as evidence.
 
 Architecture: Browser -> Lambda Function URL (no API Gateway) -> DynamoDB
 provisioned 5 RCU / 5 WCU (inside always-free 25/25), TTL 30 days.
-No Cognito: share-only, unguessable 24-char IDs, receipt fields whitelisted
+No Cognito: unguessable 24-char share IDs, receipt fields whitelisted. Share deletion needs the one-time delete token returned at creation; only its SHA-256 hash is stored, wrong or missing tokens get the same 404 as a missing share, and legacy shares without a token hash expire by TTL only.
 and truncated server-side, 16 KB payload cap, CORS locked to
 https://callreceipt.amplify.app. There is no reserved-concurrency setting
 on the function: the account's Lambda concurrency limit is 10, which limits
@@ -73,6 +73,7 @@ commit + push; Amplify redeploys. Verify:
 curl -X POST "$SHARE_API/share" -H 'content-type: application/json' \
   -d '{"receipt":{"callDate":"2027-01-04","caseNumber":"MP-1","requests":[],"promises":[],"flags":["NO_DEADLINE"]}}'
 curl "$SHARE_API/share/<shareId>"
+curl -X DELETE "$SHARE_API/share/<shareId>" -H "x-delete-token: <deleteToken from create response>"
 # seal chain (after deploying the P1 code update)
 H=$(printf 'test-receipt' | sha256sum | cut -d' ' -f1)
 curl -X POST "$SHARE_API/seal" -H 'content-type: application/json' \
