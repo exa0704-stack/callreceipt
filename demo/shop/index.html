@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MintMart (demo)</title><style>body{font-family:system-ui;max-width:640px;margin:2rem auto;padding:0 1rem}button{margin:.25rem;padding:.6rem 1rem}.turn{margin:.5rem 0;padding:.6rem;border-radius:.6rem;background:#f2f2f2}.human_agent{background:#e6f4ea}.bot{background:#eef2ff}pre{white-space:pre-wrap;background:#111;color:#eee;padding:1rem;border-radius:.6rem}</style></head>
+<body><p><strong>Synthetic demo shop. Not a real company.</strong></p><h1>MintMart (demo)</h1>
+<p>Pick a scenario. The rule based chatbot answers with no server cost.</p>
+<button data-d="D1">D1 Bot promises 3 business days</button>
+<button data-d="D2">D2 Bot 3, human 7</button>
+<button data-d="D3">D3 No commitment</button>
+<div id="chat"></div><p id="flags"></p>
+<button id="export" disabled>Export transcript</button>
+<p>Agent simulator: copy the exported JSON into the v9 paste screen, or send it with create_receipt. A public demo token is never published.</p>
+<pre id="out"></pre>
+<script type="module">
+import {demoExport} from '../../shared/demo-scenarios.mjs';
+import {analyzeReceipt,FLAG_TEXT} from '../../shared/engine.mjs';
+let current=null;
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+  current=demoExport(b.dataset.d);
+  document.getElementById('chat').innerHTML=current.turns.map(t=>`<div class="turn ${t.speaker}"><b>${t.speaker}</b>: ${t.text}</div>`).join('');
+  const r=analyzeReceipt(current);
+  document.getElementById('flags').textContent='Flags: '+(r.flags.map(f=>f+' - '+FLAG_TEXT[f].en).join(' | ')||'none')+' Grade '+r.evidenceGrade+(r.caseNumber?' Case '+r.caseNumber:'');
+  document.getElementById('export').disabled=false;
+  document.getElementById('out').textContent='';
+});
+document.getElementById('export').onclick=()=>{document.getElementById('out').textContent=JSON.stringify(current,null,2);};
+</script></body></html>
