@@ -7,14 +7,14 @@ Change a number here first, then update README.md and article.md.
 | Fact | Value |
 |---|---|
 | Version | 8.0 (2026-12-22) |
-| App size | index.html 167,401 bytes, about 167 KB |
-| Tests | 248 automated checks, all passing, clocks pinned |
+| App size | index.html 169,024 bytes, about 169 KB |
+| Tests | 252 automated checks, all passing, clocks pinned |
 | Company presets | 42 total: 24 Korean, 18 US |
 | Preset numbers | 36 of 42 carry a number |
 | Number confirmation | 35 confirmed on official sources, 1 partially confirmed (Coupang), 6 name only |
 | Synthetic demos | 20 Korean scenarios and 6 English examples, all synthetic |
 | Seal storage | Hash, previous seal id, and server time only. 400-day TTL |
-| Share storage | Receipt quotes and case number, 30 days, then deleted |
+| Share storage | Receipt quotes and case number, 30 days, then deleted; creator can delete early with a one-time token, only its SHA-256 hash stored |
 | Running cost | $0 billed. $180 AWS credit, $0 used as of 2026-12-22 |
 | Backend | Amplify hosting, Lambda Function URL, DynamoDB provisioned 5/5 |
 | Abuse alarm | SNS alarm at 1,000 Lambda invocations per hour |
