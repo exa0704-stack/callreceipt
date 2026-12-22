@@ -109,7 +109,7 @@ folder with any static host.
 cd tests && npm ci && npm test
 ```
 
-253 automated checks pass, with clocks pinned so results do not depend
+298 automated checks pass, with clocks pinned so results do not depend
 on the run date. CI runs on every push and once a day. A synthetic
 holdout set scored 9/10 exact on its first run and 10/10 after a fix;
 the rerun is not a holdout result, and neither number is real-call
