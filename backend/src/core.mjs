@@ -12,7 +12,7 @@
 // - A seal proves this hash existed by sealedAt (server time). It does not
 //   prove who wrote the receipt, that a call happened, or that the content
 //   is true. Public wording must not claim more than that.
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 
 export const MAX_SHARE_BODY = 16 * 1024;
 export const MAX_SEAL_BODY = 1024;
@@ -119,7 +119,9 @@ const sealView = (item) => ({
   sealedAt: item.sealedAt,
 });
 
-// store: { get(pk) -> item|null, putIfAbsent(item) -> true if written,
+export const hashDeleteToken=(t)=>createHash("sha256").update(String(t)).digest("hex");
+function tokenOk(token,hash){if(typeof token!=="string"||!/^[A-Za-z0-9_-]{32,128}$/.test(token)||typeof hash!=="string")return false;const a=Buffer.from(hashDeleteToken(token)),b=Buffer.from(hash);return a.length===b.length&&timingSafeEqual(a,b);}
+// store: { get(pk), putIfAbsent(item), delete(pk),
 //          false if pk already exists }
 // Items are plain objects; handler.mjs maps them to DynamoDB attributes.
 export function createHandler({ store, now = () => Date.now() }) {
@@ -154,9 +156,23 @@ export function createHandler({ store, now = () => Date.now() }) {
         const receipt = sanitize(body.receipt ?? body);
         if (!receipt) return json(400, { error: "invalid_receipt" });
         const id = randomBytes(18).toString("base64url");
+        const deleteToken = randomBytes(32).toString("base64url");
         const ttl = Math.floor(now() / 1000) + SHARE_DAYS * 86400;
-        await store.putIfAbsent({ pk: `SHARE#${id}`, data: JSON.stringify(receipt), createdAt: new Date(now()).toISOString(), ttl });
-        return json(201, { shareId: id, expiresAt: ttl });
+        const written = await store.putIfAbsent({ pk: `SHARE#${id}`, data: JSON.stringify(receipt), createdAt: new Date(now()).toISOString(), ttl, deleteTokenHash: hashDeleteToken(deleteToken) });
+        if (!written) return json(500, { error: "internal" });
+        // deleteToken is returned once; only its SHA-256 hash is stored.
+        return json(201, { shareId: id, expiresAt: ttl, deleteToken });
+      }
+      if (method === "DELETE" && shareMatch) {
+        const headers = event.headers || {};
+        const auth = headers.authorization || headers.Authorization || "";
+        const token = headers["x-delete-token"] || headers["X-Delete-Token"] || (auth.startsWith("Bearer ") ? auth.slice(7) : "");
+        const item = await store.get(`SHARE#${shareMatch[1]}`);
+        // Same 404 for missing, expired, legacy (no token hash), wrong token:
+        // do not reveal whether a share exists to a non-owner.
+        if (!item || Number(item.ttl) < now() / 1000 || !tokenOk(token, item.deleteTokenHash)) return json(404, { error: "not_found" });
+        await store.delete(item.pk);
+        return json(200, { deleted: true });
       }
       if (method === "POST" && path === "/seal") {
         const raw = rawBody(event);
