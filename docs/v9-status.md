@@ -4,7 +4,7 @@ Live v8 index.html is unchanged and still deployable. No AWS deploy or spend in 
 
 | Stage | State | Evidence |
 |---|---|---|
-| Test count | Done | 298 automated checks, all passing. README, article, facts, style test updated from 253 to the actual 298. The work order said 228 existing tests; that number was stale. |
+| Test count | Done | 288 automated checks, all passing. README, article, facts, style test updated from 253 to the actual 288. The style dash check is one aggregated test over all public files, so the count does not change when a docs file is added or missing from a checkout. GitHub Actions reported two fewer checks than local because the repo checkout had two fewer docs markdown files than the local folder; the workflow itself runs the same npm test with no exclusion. The work order said 228 existing tests; that number was stale. |
 | Flaky seal test | Fixed | Complaint seal test waited a fixed 30ms for async crypto digest plus fetch. Under load the draft was built before seals were filled. Test now polls for the sealed badge. |
 | 3 Shared engine | Done in preview | shared/engine.mjs, 13 flags, evidence grades A B C, speaker labels never guessed, Korean and English flag text. 30 flag cases plus grade and case tests. |
 | 4 Sealer | Done in preview | shared/sealer.mjs canonical JSON, SHA-256, prev chain, tamper and chain verification tests. |
