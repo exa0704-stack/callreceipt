@@ -20,6 +20,13 @@ function makeDom(fetchImpl, iso = '2026-12-15') {
   });
 }
 const tick = () => new Promise((r) => setTimeout(r, 30));
+// Seal is async (crypto digest + fetch). A fixed 30ms wait flaked under load:
+// the complaint draft was built before seals[] was filled. Poll instead.
+async function waitFor(fn, ms = 5000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (fn()) return; await tick(); }
+  throw new Error('waitFor timed out');
+}
 function tapReceipt(doc) {
   doc.querySelector('[data-go="q1"]').click();
   doc.querySelector('[data-v4what="refund"]').click();
@@ -135,7 +142,8 @@ test('complaint draft includes seal chain summary', async () => {
   }, '2026-12-15');
   const doc = dom.window.document;
   tapReceipt(doc);
-  doc.getElementById('v4-seal').click(); await tick();
+  doc.getElementById('v4-seal').click();
+  await waitFor(() => /Sealed by AWS/.test(doc.getElementById('seal-box').textContent));
   pinClock(dom.window, '2026-12-17');
   doc.querySelector('[data-go="more"]').click();
   doc.querySelector('[data-screen="more"] [data-go="receipt"]').click();
