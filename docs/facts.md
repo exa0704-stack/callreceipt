@@ -8,7 +8,7 @@ Change a number here first, then update README.md and article.md.
 |---|---|
 | Version | 8.0 (2026-12-22) |
 | App size | index.html 169,024 bytes, about 169 KB |
-| Tests | 252 automated checks, all passing, clocks pinned |
+| Tests | 253 automated checks, all passing, clocks pinned |
 | Company presets | 42 total: 24 Korean, 18 US |
 | Preset numbers | 36 of 42 carry a number |
 | Number confirmation | 35 confirmed on official sources, 1 partially confirmed (Coupang), 6 name only |
@@ -22,4 +22,4 @@ Change a number here first, then update README.md and article.md.
 | External stat | About 92,100 credit card complaints to the CFPB in 2024 |
 | Real use records | 2 genuine cases reconstructed from memory; 2026-12-22 AI assistant calls: KT, Hanjin, GS SHOP, T-Mobile reference 301784360 succeeded, Shinhan/Hyundai/Samsung Card/Chase refused, FedEx IVR only; plus 1 live seal test. Author did not place these calls and nothing was resolved |
 | Live app | https://callreceipt.amplify.app/ |
-| Demo video | https://youtu.be/34ID3oSnVGw |
+| Demo video | https://youtu.be/PdoDAQG6U2U |
