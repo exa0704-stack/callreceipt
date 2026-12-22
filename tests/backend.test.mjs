@@ -21,16 +21,17 @@ function fakeStore() {
       items.set(item.pk, item);
       return true;
     },
+    async delete(pk) { items.delete(pk); },
   };
 }
 const setup = () => {
   const store = fakeStore();
   return { store, handler: createHandler({ store, now: () => NOW }) };
 };
-const call = async (handler, method, path, body) => {
+const call = async (handler, method, path, body, headers) => {
   const res = await handler({
     requestContext: { http: { method } },
-    rawPath: path,
+    rawPath: path, headers,
     body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
   });
   return { status: res.statusCode, body: JSON.parse(res.body) };
@@ -151,4 +152,29 @@ test("unknown routes and methods are 404", async () => {
   const { handler } = setup();
   assert.equal((await call(handler, "DELETE", "/seal")).status, 404);
   assert.equal((await call(handler, "GET", "/")).status, 404);
+});
+
+test("share delete: owner token deletes, hash only stored, then GET 404", async () => {
+  const { handler, store } = setup();
+  const c = await call(handler, "POST", "/share", { receipt: { callDate: "2026-12-20", company: "X", requests: [], promises: [], flags: [] } });
+  assert.ok(c.body.deleteToken.length >= 32);
+  const stored = store.items.get(`SHARE#${c.body.shareId}`);
+  assert.ok(!JSON.stringify(stored).includes(c.body.deleteToken));
+  assert.match(stored.deleteTokenHash, /^[0-9a-f]{64}$/);
+  const del = await call(handler, "DELETE", `/share/${c.body.shareId}`, undefined, { "x-delete-token": c.body.deleteToken });
+  assert.equal(del.status, 200); assert.equal(del.body.deleted, true);
+  assert.equal((await call(handler, "GET", `/share/${c.body.shareId}`)).status, 404);
+});
+test("share delete: wrong or missing token is 404 and share survives", async () => {
+  const { handler } = setup();
+  const c = await call(handler, "POST", "/share", { receipt: { callDate: "2026-12-20", requests: [], promises: [], flags: [] } });
+  assert.equal((await call(handler, "DELETE", `/share/${c.body.shareId}`)).status, 404);
+  assert.equal((await call(handler, "DELETE", `/share/${c.body.shareId}`, undefined, { "x-delete-token": "A".repeat(43) })).status, 404);
+  assert.equal((await call(handler, "GET", `/share/${c.body.shareId}`)).status, 200);
+});
+test("share delete: legacy share without token hash cannot be deleted by guessing", async () => {
+  const { handler, store } = setup();
+  store.items.set("SHARE#AAAAAAAAAAAAAAAA", { pk: "SHARE#AAAAAAAAAAAAAAAA", data: "{}", ttl: Math.floor(NOW/1000)+9999 });
+  assert.equal((await call(handler, "DELETE", "/share/AAAAAAAAAAAAAAAA", undefined, { authorization: "Bearer " + "B".repeat(43) })).status, 404);
+  assert.ok(store.items.has("SHARE#AAAAAAAAAAAAAAAA"));
 });
