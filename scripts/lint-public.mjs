@@ -1,5 +1,5 @@
 import {readFileSync, existsSync} from 'node:fs';
-const files = process.argv.slice(2).length ? process.argv.slice(2) : ['README.md','article.md','docs/facts.md','docs/muse-probe.md'];
+const files = process.argv.slice(2).length ? process.argv.slice(2) : ['README.md','article.md','docs/facts.md','docs/workorder-status.md','docs/b-stage-console-steps.md','docs/test-procedure.md'];
 const forbidden = [
   [/—/, 'em dash'], [/→|➜|➔/, 'arrow'], [/[“”‘’]/, 'curly quote'],
   [/\bnot just\b/i, 'not just'],
