@@ -21,7 +21,7 @@ violations locally; CI mutation run on a throwaway branch pending.
 | A1 | 완료 | tests/a-stage.test.mjs A1, mutation failed then reverted | npm test | 2026-12-23 |
 | A2 | 완료 | tests/a-stage.test.mjs A2 en/ko pos/neg, mutation failed then reverted | npm test | 2026-12-23 |
 | A3 | 완료 | tests/a-stage.test.mjs A3 Chase/Hello | npm test | 2026-12-23 |
-| A4 | 완료 | grep never leave = 0 in index/README/article, A4 test | grep + npm test | 2026-12-23 |
+| A4 | 완료 | S3 grep = 0 in index/README/article, A4 test; interim self-check docs/selfcheck-20261223.md, Builder article wording alignment still pending republish | grep + npm test | 2026-12-23 |
 | A5 | 완료 | sharePayload whitelist, A5 test, UI uses it | npm test | 2026-12-23 |
 | A6 | 완료 | fmtSealTime local time plus UTC, receipt and verify screens | npm test | 2026-12-23 |
 | A7 | 완료 | complaintDraft numbered seals plus attach line en/ko, A7 test | npm test | 2026-12-23 |
