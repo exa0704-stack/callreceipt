@@ -18,6 +18,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: tests/package-lock.json
+      - name: Public lint and secret scan
+        run: |
+          node scripts/lint-public.mjs
+          node scripts/secret-scan.mjs
       - name: Install test dependencies
         working-directory: tests
         run: npm ci
