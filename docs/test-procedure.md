@@ -15,27 +15,26 @@ same wording: code change, then regression test.
 
 ## 1. Unit tests
 
-Command: cd tests, then npm test. Covers the rule engine flags (positive
-and negative, Korean and English), evidence grades, sealer determinism,
-tamper and chain checks, MCP tools, auth, rate limits, and the v8 app.
-Clocks are pinned so results do not depend on the run date.
+Command: cd tests, then npm test. Covers the v8 app rule engine flags
+(positive and negative, Korean and English), seal chain, backend core,
+presets, style and stage guard tests. Clocks are pinned so results do
+not depend on the run date. v9 unit tests live on the v9 branch.
 
 ## 2. Integration tests
 
-File: tests/integration.test.mjs, included in npm test. Covers demo
-scenarios D1 to D3 through create, flags, seal and verify; case number and
-complaint draft; due date computation and overdue state; attach_payment
-keeping earlier flags; delete keeping the seal verifiable; paste fallback
-matching MCP analysis; chained seals; invalid input rejection; and the
-Lambda handler wrapper with auth and the 64KB cap. The store is in-memory
+File: tests/integration.test.mjs, included in npm test. Covers SMS
+parse to share payload to backend core share create, read, wrong-token
+404, delete, then read 404; seal create and read, chained seals, broken
+prev chain incomplete, bad hash and content smuggling 400; complaint
+draft with seal chain; oversized body rejection. The store is in-memory
 and local. This layer does not prove the deployed environment.
 
 ## 3. First-user simulation
 
 File: tests/first-user-sim.test.mjs, included in npm test. A fresh jsdom
-context per page with empty storage walks the demo shop, exports the
-transcript, pastes it into the v9 screen, and checks flags, case number
-and seal. It also checks the default example and the bad JSON error.
+context with empty storage enters the v8 app first time and walks the
+demo receipt, one vague sentence, and SMS paste by clicking real
+buttons.
 This is a simulation, not a real user test. Real user testing remains
 not done until a person other than the builder uses it and the result
 is recorded honestly.
