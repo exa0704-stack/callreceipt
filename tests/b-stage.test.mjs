@@ -28,11 +28,15 @@ test('B2 CI runs lint-public and secret-scan before tests', () => {
   assert.ok(lint < tests && secret < tests, 'guards must run before tests');
 });
 
-test('B3 alarm template is 3600 period and 1000 threshold', () => {
+test('B3/B6 template matches drifted actual alarm, IAM, and CORS', () => {
   const tpl = read('backend/template.yaml');
   assert.match(tpl, /Period: 3600/);
   assert.match(tpl, /Threshold: 1000/);
   assert.doesNotMatch(tpl, /Period: 86400|Threshold: 5000/);
+  // B6: console-applied share deletion settings must live in template
+  assert.match(tpl, /Action: \[dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem\]/);
+  assert.match(tpl, /AllowMethods: \[GET, POST, DELETE\]/);
+  assert.match(tpl, /AllowHeaders: \[content-type, x-delete-token\]/);
 });
 
 test('B3 backend README, README, article, facts agree on 1,000 per hour', () => {
