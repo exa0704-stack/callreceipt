@@ -18,7 +18,7 @@ mutations were reverted and the file restored byte for byte.
 | A7 | 완료 | complaintDraft numbered seals + attach line en/ko, A7 test | npm test | 2026-12-23 |
 | A8 | 완료 | verify screen chain lines + chain incomplete, A8 test | npm test | 2026-12-23 |
 | A9 | 완료 | README root deploy wording matches amplify.yml baseDirectory | A9 test | 2026-12-23 |
-| A10 | 부분 | amplify.yml stamps AWS_COMMIT_ID first 7 chars, facts.md records variable from Amplify docs; live hash check needs deploy | A10 test, live check pending | 2026-12-23 |
+| A10 | 부분 | amplify.yml stamp anchored to exact markup `id="build-commit">local<`, POSIX sh: `git rev-parse --short HEAD` with fallback `printf %s "$AWS_COMMIT_ID" \| cut -c1-7` (bash `${AWS_COMMIT_ID:0:7}` removed, fails in sh); simulated in sh, footer became `build-commit">abcdef1</span>`; facts.md records variable; live hash vs `git rev-parse --short HEAD` check needs deploy | A10 test + sh simulation, live check pending | 2026-12-23 |
 | B1-B9 | 미완료 | Stage B not started in this round |  |  |
 | C1-C12 | 미완료 | Stage C not started in this round |  |  |
 | D1-D6 | 미완료 | Stage D not started in this round |  |  |
