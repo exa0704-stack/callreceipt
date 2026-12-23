@@ -4,6 +4,15 @@ Every work round runs all three layers, in order. Fix defects, re-run the
 full suite, then cross-check against the original work order before
 reporting completion.
 
+## Regression testing on every code change
+
+Any code change requires regression testing: re-run the full suite that
+passed before the change, not only the tests near the edited code. If a
+previously passing check fails, fix it and re-run the full suite again.
+Do not report completion while a regression failure remains. The same rule
+is recorded in the hackathon pipeline document, so both documents use the
+same wording: code change, then regression test.
+
 ## 1. Unit tests
 
 Command: cd tests, then npm test. Covers the rule engine flags (positive
@@ -34,5 +43,6 @@ is recorded honestly.
 ## Reporting
 
 Report the count from the actual run, per layer, with defects found and
-fixed. Never report a layer that was not run. Never call the simulation
+fixed, and state that regression testing ran after the last code change.
+Never report a layer that was not run. Never call the simulation
 a user test.
