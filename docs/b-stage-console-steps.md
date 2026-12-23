@@ -1,9 +1,10 @@
 # Stage B console steps and branch plan (2026-12-23)
 
-Local code and docs for B1, B2, B3, B7, B8 are done in the working tree.
-The items below need GitHub or AWS console access. None of them is done
-until the evidence named here exists. Do not mark them complete in
-docs/workorder-status.md before that.
+Update 2026-12-23: B1, B3, B5, B7, B8 done with evidence in
+docs/workorder-status.md. B4 hit a platform limit (see below), B9 is
+pending an AWS decision, B6 drift removal and the B2 throwaway-branch
+mutation run remain. The steps below stay as the record and the
+remaining procedure.
 
 ## B7 branch plan (GitHub)
 
@@ -40,10 +41,13 @@ record which script failed.
 
 ## B4 cache header (Amplify console)
 
-Current live header can serve an older copy while revalidating
-(s-maxage=31536000). customHttp.yml exists in the repo with no-cache
-rules and amplify.yml ships it, but Amplify Gen 3 hosting has not
-applied it so far. Steps:
+Result 2026-12-23, partial: customHttp.yml no-cache rules ship with
+the build and main was redeployed, but the live header still carries
+s-maxage=31536000. AWS docs state Amplify Gen 3 static apps do not
+support customHttp.yml or custom headers; only SSR frameworks can
+set them. No-cache cannot be forced in the current static setup.
+Browser cache is short (max-age=3). Do not claim B4 done. Original
+steps kept below in case hosting changes.
 
 1. Amplify console, app callreceipt, Hosting, Custom headers.
 2. Add pattern for index.html with Cache-Control: no-cache.
@@ -58,6 +62,9 @@ applied it so far. Steps:
 
 ## B5 Budgets 0.01 dollar alert (AWS console)
 
+Done 2026-12-23: the existing Gross usage alert already alerts at
+0.01 dollars actual cost on a monthly 1.00 dollar budget, recipient
+verified in console. No duplicate was created. Original steps:
 1. Billing and Cost Management, Budgets, Create budget, Cost budget.
 2. Amount 0.01 USD monthly, alert at 100 percent of actual cost.
 3. Email recipient: the account owner address, entered in the
@@ -89,6 +96,9 @@ including alarm Period 3600 and Threshold 1000.
 
 ## B9 Lambda concurrency limit increase (AWS console)
 
+Submitted 2026-12-23: Concurrent executions 10 to 1000 in
+ap-southeast-2, status Pending. On approval set reserved
+concurrency 2; on denial record the date in README. Original steps:
 1. Service Quotas, Lambda, Concurrent executions, request increase.
    Free request. Suggested target: enough that reserved concurrency
    2 leaves the unreserved pool AWS requires (ask for 100 if the
