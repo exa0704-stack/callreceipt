@@ -1,83 +1,58 @@
-// First-user SIMULATION (not a real user): fresh jsdom context per page,
-// empty storage, no prior state. Walks the demo shop -> export -> v9 paste
-// path exactly as a first visitor would, by clicking the real buttons.
-// Module imports are inlined from the same shared files the pages import,
-// because jsdom does not load ES module graphs.
+// First-user SIMULATION (not a real user): fresh jsdom context, empty
+// storage, first entry into the v8 app page. Walks demo, one sentence,
+// and SMS paste by clicking the real buttons. v9 demo-shop simulation
+// lives on the v9 branch.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { indexHtml } from './engine.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const read = p => readFileSync(join(root, p), 'utf8');
-function sharedBundle() {
-  return ['shared/engine.mjs', 'shared/sealer.mjs', 'shared/demo-scenarios.mjs']
-    .map(p => read(p).replace(/^export\s+/gm, '')).join('\n');
-}
-function freshPage(htmlPath, url) {
-  const html = read(htmlPath);
-  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
-    .replace(/^import[\s\S]*?;\s*$/gm, '');
-  const dom = new JSDOM(html.replace(/<script type="module">[\s\S]*?<\/script>/, ''),
-    { url, runScripts: 'dangerously' });
+function freshPage(lang = 'en') {
+  const dom = new JSDOM(indexHtml, {
+    url: `https://callreceipt.example/?lang=${lang}`,
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      const Real = window.Date;
+      const fixed = Real.parse('2026-12-23T12:00:00Z');
+      window.Date = class extends Real {
+        constructor(...a) { super(...(a.length ? a : [fixed])); }
+        static now() { return fixed; }
+      };
+    },
+  });
   assert.equal(dom.window.localStorage.length, 0, 'clean context: empty storage');
-  Object.defineProperty(dom.window, 'crypto', { value: globalThis.crypto });
-  dom.window.eval(sharedBundle() + '\n' + script);
   return dom;
 }
-const waitFor = async (fn, label) => {
-  for (let i = 0; i < 100; i++) { if (fn()) return; await new Promise(r => setTimeout(r, 20)); }
-  assert.fail('timed out waiting for ' + label);
-};
 
-test('SIMULATION first user: demo D2 -> export -> paste -> flags and seal', async () => {
-  const shop = freshPage('demo/shop/index.html', 'https://example.test/demo/shop/');
-  const d = shop.window.document;
-  assert.match(d.body.textContent, /Synthetic demo shop/);
-  assert.equal(d.getElementById('export').disabled, true, 'export disabled before scenario');
-  d.querySelector('[data-d="D2"]').click();
-  assert.match(d.getElementById('chat').textContent, /human_agent/);
-  assert.match(d.getElementById('flags').textContent, /BOT_HUMAN_CONFLICT/);
-  assert.match(d.getElementById('flags').textContent, /MM-20418/);
-  d.getElementById('export').click();
-  const exported = d.getElementById('out').textContent;
-  const parsed = JSON.parse(exported);
-  assert.equal(parsed.turns.length, 3);
-  shop.window.close();
-
-  const paste = freshPage('v9/index.html', 'https://example.test/v9/');
-  const p = paste.window.document;
-  p.getElementById('in').value = exported;
-  p.getElementById('go').click();
-  await waitFor(() => p.getElementById('out').textContent.includes('seal_'), 'seal output');
-  const out = JSON.parse(p.getElementById('out').textContent);
-  assert.ok(out.flags.includes('BOT_HUMAN_CONFLICT'));
-  assert.equal(out.caseNumber, 'MM-20418');
-  assert.match(out.sealId, /^seal_[0-9a-f]{64}$/);
-  assert.ok(out.flagText.length >= 1);
-  paste.window.close();
+test('SIMULATION first user: first entry demo path renders receipt', () => {
+  const dom = freshPage();
+  const d = dom.window.document;
+  assert.ok(d.querySelector('[data-go="demo"]'), 'demo entry visible');
+  d.querySelector('[data-go="demo"]').click();
+  assert.equal(d.getElementById('v4-scenario').options.length, 26);
+  d.getElementById('v4-demo-go').click();
+  assert.match(d.getElementById('v4-result').textContent, /Case number/);
+  dom.window.close();
 });
 
-test('SIMULATION first user: D1 and D3 flags on the demo page', () => {
-  const shop = freshPage('demo/shop/index.html', 'https://example.test/demo/shop/');
-  const d = shop.window.document;
-  d.querySelector('[data-d="D1"]').click();
-  assert.match(d.getElementById('flags').textContent, /BOT_ONLY/);
-  d.querySelector('[data-d="D3"]').click();
-  assert.match(d.getElementById('flags').textContent, /BOT_NO_COMMITMENT/);
-  shop.window.close();
+test('SIMULATION first user: one vague sentence flags missing date or case', () => {
+  const dom = freshPage();
+  const d = dom.window.document;
+  d.querySelector('[data-go="evidence"]').click();
+  d.getElementById('v4-sentence').value = 'We will process it soon.';
+  d.getElementById('v4-sentence-go').click();
+  assert.match(d.getElementById('v4-result').textContent, /No date was promised|No case number/);
+  dom.window.close();
 });
 
-test('SIMULATION first user: paste page default example works, bad JSON errors plainly', async () => {
-  const paste = freshPage('v9/index.html', 'https://example.test/v9/');
-  const p = paste.window.document;
-  p.getElementById('go').click();
-  await waitFor(() => p.getElementById('out').textContent.includes('seal_'), 'default seal');
-  assert.match(p.getElementById('out').textContent, /BOT_HUMAN_CONFLICT/);
-  p.getElementById('in').value = 'not json {';
-  p.getElementById('go').click();
-  await waitFor(() => /Could not read/.test(p.getElementById('out').textContent), 'error message');
-  paste.window.close();
+test('SIMULATION first user: SMS paste reads company and case', () => {
+  const dom = freshPage();
+  const d = dom.window.document;
+  d.querySelector('[data-go="sms"]').click();
+  d.getElementById('v4-sms').value =
+    'Chase: We will refund within 5 business days if the merchant confirms. Your case number is 48213.';
+  d.getElementById('v4-sms-go').click();
+  assert.match(d.body.textContent, /48213/);
+  assert.match(d.body.textContent, /Chase/);
+  dom.window.close();
 });
