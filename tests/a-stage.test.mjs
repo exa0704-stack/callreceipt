@@ -74,6 +74,12 @@ test('A9 A10 deploy docs and commit stamp', () => {
   const facts=readFileSync(new URL('../docs/facts.md',import.meta.url),'utf8');
   assert.ok(!/builds `dist`/.test(readme));
   assert.match(yml,/baseDirectory: \./); assert.match(yml,/AWS_COMMIT_ID/);
+  // Stamp must anchor to the exact footer markup and use POSIX sh (Amplify
+  // build shell is not guaranteed bash: ${VAR:0:7} fails with Bad substitution).
+  assert.match(yml,/git rev-parse --short HEAD/);
+  assert.match(yml,/cut -c1-7/);
+  assert.ok(!/\$\{AWS_COMMIT_ID:0:7\}/.test(yml));
+  assert.ok(yml.includes('s/id=\\"build-commit\\">local</id=\\"build-commit\\">$commit</'));
   assert.match(facts,/AWS_COMMIT_ID/);
   assert.match(indexHtml,/id="build-commit">local</);
 });
