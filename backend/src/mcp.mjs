@@ -35,22 +35,28 @@ export function createMcp({store=memoryStore(),tokenHashes=new Map(),now=()=>Dat
     if(idemKey&&store.idem.has(idemKey))return store.idem.get(idemKey);
     let result;
     if(name==='create_receipt'||name==='record_purchase'){
-      const analyzed=name==='create_receipt'?analyzeReceipt(args):analyzeReceipt({channel:'chatbot',capture:'summary',turns:[],mandate:args.mandate,order:args.order});
+      if(name==='create_receipt'&&(!args.channel||!args.capture||!Array.isArray(args.turns)||!args.turns.length))
+        throw Object.assign(new Error('channel, capture and non-empty turns are required'),{code:-32602});
+      if(name==='record_purchase'&&!args.order)
+        throw Object.assign(new Error('order is required'),{code:-32602});
+      const baseDate=new Date(now()).toISOString().slice(0,10);
+      const analyzed=name==='create_receipt'?analyzeReceipt(args,{baseDate}):analyzeReceipt({channel:'chatbot',capture:'summary',turns:[],mandate:args.mandate,order:args.order});
       const id='rcpt_'+(++store.seq);
       const prev=args.prev||null;
-      const seal=await sealRecord({...analyzed,mandateHash:args.mandate?await sha256Hex(JSON.stringify(args.mandate)):null},{prev,serverTime:new Date(now()).toISOString()});
-      const receipt={id,owner,...analyzed,counterpart:args.counterpart||null,agent:args.agent||null,mandate:args.mandate||null,order:args.order||null,sealId:seal.sealId,status:'open',paymentChecks:[]};
+      const seal=await sealRecord({...analyzed,order:args.order||null,mandateHash:args.mandate?await sha256Hex(JSON.stringify(args.mandate)):null},{prev,serverTime:new Date(now()).toISOString()});
+      const receipt={id,owner,...analyzed,counterpart:args.counterpart||null,agent:args.agent||null,mandate:args.mandate||null,order:args.order||null,sealId:seal.sealId,status:'open',paymentChecks:[],blocked:!!args.blocked,createdAt:new Date(now()).toISOString()};
       store.receipts.set(id,receipt); store.seals.set(seal.hash,{...seal,receiptId:id,owner});
       result={id,flags:receipt.flags,evidenceGrade:receipt.evidenceGrade,caseNumber:receipt.caseNumber,sealId:seal.sealId,sealedAt:seal.serverTime};
     } else if(name==='attach_payment'){
       const r=store.receipts.get(args.receiptId);
       if(!r||r.owner!==owner||r.deleted)throw Object.assign(new Error('not found'),{code:-32004});
       r.paymentChecks.push({provider:args.provider||null,status:args.status,source:args.source||'agent',checkedAt:new Date(now()).toISOString()});
-      const re=analyzeReceipt({channel:r.channel,capture:r.capture,turns:r.turns,paymentChecks:r.paymentChecks,today:args.today});
+      const re=analyzeReceipt({channel:r.channel,capture:r.capture,turns:r.turns,agent:r.agent,blocked:r.blocked,mandate:r.mandate,order:r.order,paymentChecks:r.paymentChecks},{today:args.today,baseDate:(r.createdAt||'').slice(0,10)||undefined});
+      r.promises=re.promises;
       r.flags=re.flags; result={id:r.id,flags:r.flags,paymentChecks:r.paymentChecks};
     } else if(name==='list_due'){
       const today=args.today||new Date(now()).toISOString().slice(0,10);
-      result={due:[...store.receipts.values()].filter(r=>r.owner===owner&&!r.deleted).map(r=>({id:r.id,promises:r.promises,overdue:r.promises.some(p=>p.due&&p.due<today)}))};
+      result={due:[...store.receipts.values()].filter(r=>r.owner===owner&&!r.deleted).map(r=>({id:r.id,promises:r.promises,overdue:r.promises.some(p=>(p.dueAt||p.due)&&(p.dueAt||p.due)<today)}))};
     } else if(name==='get_receipt'){
       const r=store.receipts.get(args.id);
       if(!r||r.owner!==owner)throw Object.assign(new Error('not found'),{code:-32004});
@@ -98,7 +104,7 @@ export function createMcp({store=memoryStore(),tokenHashes=new Map(),now=()=>Dat
         return reply({content:[{type:'text',text:JSON.stringify(out)}],structuredContent:out});
       }
       return fail(-32601,'method not found');
-    }catch(e){ return fail(e.code||-32603, e.code?'not found':'internal error'); }
+    }catch(e){ return fail(e.code||-32603, e.code?e.message:'internal error'); }
   }
   return {handle,store};
 }
