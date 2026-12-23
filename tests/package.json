@@ -6,7 +6,7 @@
   "name": "callreceipt-tests",
   "private": true,
   "scripts": {
-    "test": "node --test extract.test.mjs ui.test.mjs v3.test.mjs v4.test.mjs style.test.mjs lang.test.mjs ai.test.mjs presets.test.mjs holdout.test.mjs backend.test.mjs seal.test.mjs v9.test.mjs integration.test.mjs first-user-sim.test.mjs",
+    "test": "node --test extract.test.mjs ui.test.mjs v3.test.mjs v4.test.mjs style.test.mjs lang.test.mjs ai.test.mjs presets.test.mjs holdout.test.mjs backend.test.mjs seal.test.mjs v9.test.mjs integration.test.mjs first-user-sim.test.mjs a-stage.test.mjs",
     "test:backend": "node --test backend.test.mjs",
     "test:ui": "node --test ui.test.mjs",
     "test:unit": "node --test extract.test.mjs",

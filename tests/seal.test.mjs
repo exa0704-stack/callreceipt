@@ -51,7 +51,7 @@ test('seal: POST sends only hash/prev/v, badge and chain show', async () => {
   assert.match(calls[0].body.hash, /^[0-9a-f]{64}$/);
   assert.equal(calls[0].body.prev, null);
   assert.doesNotMatch(JSON.stringify(calls[0].body), /refund|sealNonce/);
-  assert.match(doc.getElementById('seal-box').textContent, /Sealed by AWS 2026-12-15T03:00:00/);
+  assert.match(doc.getElementById('seal-box').textContent, /Sealed by AWS Dec 15, .*\(UTC 03:00\)/);
   assert.match(doc.getElementById('seal-box').textContent, /Seal chain/);
   const saved = JSON.parse(dom.window.localStorage.getItem('cr-receipts'));
   assert.match(saved[0].receipt.sealNonce, /^[0-9a-f]{32}$/);
@@ -156,6 +156,6 @@ test('complaint draft includes seal chain summary', async () => {
   doc.getElementById('v4-complaint').click();
   assert.equal(doc.getElementById('complaint-wrap').hidden, false);
   assert.match(doc.getElementById('complaint-preview').textContent, /promised date \(2026-12-16\) has passed/);
-  assert.match(doc.getElementById('complaint-preview').textContent, /Sealed record: seal_[0-9a-f]{64} at 2026-12-15/);
+  assert.match(doc.getElementById('complaint-preview').textContent, /Sealed record 1: 2026-12-15.*seal seal_[0-9a-f]{7}/);
   dom.window.close();
 });
