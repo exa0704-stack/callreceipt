@@ -54,9 +54,14 @@ export still need the AWS console or CLI with account access.
 
 ## S7 human scenarios
 
-Not run in this check. The 8 live scenarios, share request body
-network check, and iPhone calendar capture need a clean browser
-session and a phone. They stay missing, not claimed.
+Done 2026-12-23 except the two items below. The 8 live scenarios
+(first entry, record promise, seal, postponement reseal, verify
+match and one-character mismatch, complaint draft, share and
+delete, calendar file) and the share request body network check
+(no sealNonce in the body) passed in a clean browser session.
+Still missing: iPhone calendar capture (open the .ics on iPhone
+Safari, capture update after postponement and after completion)
+and a real user test. Neither is claimed.
 
 ## S8 surface consistency
 
@@ -89,17 +94,12 @@ Mismatches found:
 - Real user test: needs a real person other than the author.
   Cannot be fabricated. Planned after finalist feedback or
   before the 2027-01-13 final self-check if a tester is found.
-- B2 CI mutation run: needs GitHub browser work. Create a
-  throwaway branch from main, plant one lint violation and one
-  secret-scan violation in separate commits, confirm Actions
-  fails at the Public lint and secret scan step before tests,
-  then delete the branch and record run URLs here.
 - B6 drift: needs AWS console or CLI. Deploy the backend stack
   from backend/template.yaml with sam deploy passing AlertEmail
   as a parameter only, then run CloudFormation drift detection
   on the share stack and record IN_SYNC, then retest seal,
   share, and delete live.
-- S7 scenarios and iPhone calendar: clean browser plus phone.
+- S7 remainder: iPhone calendar capture only, needs the phone.
 - S6 cost export: AWS console Cost Explorer, record date and
   billed amount, expect 0 dollars billed with credit use listed
   separately if any.

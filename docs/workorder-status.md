@@ -6,15 +6,16 @@ from pre-split HEAD 24eb55d, main HEAD f52daad, Actions 274/274
 with lint and secret scan before tests, fresh clone lint and
 secret scan clean and no shared, demo, or v9 folders on main.
 Builder article and project republished at 274 on 2026-12-23.
-Remaining in stage B: B4 platform limit, B6 drift removal, B9
-quota decision, and the B2 throwaway-branch mutation run. Exact
+Remaining in stage B: B4 platform limit, B6 drift removal, and B9
+quota decision. Exact
 steps are in docs/b-stage-console-steps.md.
 Test count on main after B7 split: 274 (unit and guards 261,
 integration 10, first-user simulation 3). Simulation is not a real
 user test. Regression: full suite rerun after B changes.
 Mutation checks: A1 word boundary removal and A2 condition break
 failed their tests, then reverted. B2 scripts exit 1 on planted
-violations locally; CI mutation run on a throwaway branch pending.
+violations locally, and the throwaway-branch CI mutation run
+failed as expected before tests, then the branch was removed.
 
 | ID | 상태 | 증거 | 확인 명령 또는 방법 | 확인 시각 |
 |---|---|---|---|---|
@@ -29,7 +30,7 @@ violations locally; CI mutation run on a throwaway branch pending.
 | A9 | 완료 | README root deploy wording matches amplify.yml baseDirectory | A9 test | 2026-12-23 |
 | A10 | 완료 | amplify.yml POSIX stamp, live footer commit matched main HEAD after deploy | live page check | 2026-12-23 |
 | B1 | 완료 | AlertEmail has no Default, backend email grep 0, B1 guard test; fresh clone secret-scan clean 2026-12-23 (R5) | fresh clone secret-scan + npm test | 2026-12-23 |
-| B2 | 부분 | CI runs lint-public and secret-scan before tests, Actions run at f52daad passed that step then 274/274, local planted violations exit 1; throwaway-branch mutation run still pending | Actions run + local mutation | 2026-12-23 |
+| B2 | 완료 | CI runs lint-public and secret-scan before tests, Actions run at f52daad passed that step then 274/274, local planted violations exit 1, throwaway-branch CI mutation run failed at the lint and secret scan step before tests as expected and the branch was removed | Actions runs + local and CI mutation | 2026-12-23 |
 | B3 | 완료 | template Period 3600 Threshold 1000, backend README, README, article, facts all 1,000 per hour, B3 guard tests; console alarm checked 2026-12-23 in ap-southeast-2, OK state, Lambda Invocations sum over 3600 seconds, threshold 1000, so template, console, README, and article agree | console alarm page + grep + npm test | 2026-12-23 |
 | B4 | 부분 | Platform limit, not done: customHttp.yml carries no-cache for all paths and index.html and the build copies it, main redeployed 2026-12-23, but live header still public, max-age=3, s-maxage=31536000, stale-while-revalidate=31536000. AWS docs say Amplify Gen 3 static apps do not support customHttp.yml or custom headers; only SSR frameworks can set them, so no-cache cannot be forced in the current static setup. Browser cache stays short at max-age=3. README and article cache limit lines stay as the honest disclosure | live header recheck after redeploy + AWS custom headers doc | 2026-12-23 |
 | B5 | 완료 | Existing Gross usage alert checked 2026-12-23, no duplicate created: monthly 1.00 dollar budget, alert when actual cost passes 0.01 dollars (1 percent), email recipient set in console only and verified. Meets the 0.01 dollar alert goal | Budgets console Alerts tab | 2026-12-23 |
