@@ -8,7 +8,7 @@ Change a number here first, then update README.md and article.md.
 |---|---|
 | Version | 8.0 (2026-12-22) |
 | App size | index.html 172,137 bytes, about 172 KB |
-| Tests | 274 automated checks, all passing, clocks pinned |
+| Tests | 277 automated checks, all passing, clocks pinned |
 | Company presets | 42 total: 24 Korean, 18 US |
 | Preset numbers | 36 of 42 carry a number |
 | Number confirmation | 35 confirmed on official sources, 1 partially confirmed (Coupang), 6 name only |

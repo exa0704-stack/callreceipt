@@ -22,15 +22,24 @@ test are recorded in docs/facts.md. They are separate from this log.
 ## Goal
 
 Collect enough real attempts to show, with evidence, how companies
-answer an AI assistant that asks a general policy question: a clear
-timeframe, a conditional timeframe, no timeframe, a reference
-number or none, a bot that cannot commit, a refusal, or IVR only.
-Target: the 10 scenarios F1 to F10 below, each with a result and
-an evidence path, or marked not run with the reason. Six reserve
-rows keep the set at 10 even when a line is unreachable. A useful
-set covers at least 4 categories, both Korean and US lines, and at
-least 2 channels. Counts are reported as attempts, policy answers,
-refusals, and IVR only. No outcome is promised in advance.
+answer an AI assistant that asks a general policy question. The
+plan covers 10 scenario types, with 2 planned attempts for each
+type, so one unusual answer cannot stand in for a pattern:
+refund delay, moved deadline, no case number, conditional
+promise, bot only, refusal of an AI caller, IVR only, identity
+required, conflicting information, and partial refund.
+
+Target: the 20 attempts F1 to F20 below, each with a result and
+an evidence path, or marked not run with the reason. The set is
+US majority by design: 14 of the 20 planned lines are US and 6
+are Korean, because the entry is judged in English and US support
+lines are where an AI assistant caller is most likely to be used
+first. It covers banking, cards, fintech, shopping, and telecom,
+by phone and by web chat. Counts are reported as attempts,
+policy answers, refusals, identity required, bot only, and IVR
+only. No outcome is promised in advance, and a planned scenario
+name describes what the question probes, never what the company
+is expected to do.
 
 ## Guardrails for every attempt
 
@@ -80,40 +89,67 @@ next step a customer should take?" The answer is recorded as
 stated, including conditions such as business days or receipt of
 a returned item.
 
-## Planned scenarios F1 to F10
+## Scenario catalogue
+
+Every scenario is asked as a general policy question under the
+guardrails above. The caller never invents an order, a refund, a
+deadline, or an account to make a scenario happen. Where a
+scenario name sounds like a customer problem, the question asks
+how that problem is handled in general, and the record says so.
+
+| Scenario | What it probes | Question pattern | Record in CallReceipt |
+|---|---|---|---|
+| Refund delay | Timeframe, clock start, and the step after a missed timeframe | How long does a refund usually take, when does the clock start, and what should a customer do if that time passes? | Receipt with due date, seal, calendar reminder, complaint draft tested after the due date logic is checked |
+| Moved deadline | Whether a date can move, who tells the customer, and how the change is documented | If a promised date has to move, how is the customer told, and can the new date be confirmed with a reference number? | Original and moved dates kept as a chain when both are stated, PROMISE_CHANGED flag when the record is edited |
+| No case number | Whether a general inquiry can be tracked at all | Can a general policy inquiry receive a case or reference number, and if not, how should a customer refer to this conversation later? | NO_CASE_NUMBER flag kept visible, seal used as the record anchor |
+| Conditional promise | Conditions hidden inside a timeframe | Does that timeframe depend on another party confirming first, and what exactly has to happen before the clock starts? | CONDITIONAL flag, condition quoted in summary form |
+| Bot only | Whether a bot can commit to a date or only give general text | Asked to the bot first, in the same words as the opening script | Outcome logged as bot only, transcript or notes sealed, no human promise invented |
+| Refusal of an AI caller | Whether the line will talk to a disclosed AI assistant at all | The opening script itself, with disclosure first | REFUSED outcome with the refusal wording in summary form, no receipt from an invented promise |
+| IVR only | Whether any conversation is reachable without an account | Public menu path only, no account numbers entered | Outcome logged as IVR only, menu path and stopping point recorded |
+| Identity required | Where general policy help ends and account verification begins | The opening script, then stop at the first identity request | Outcome logged as identity required, exact request recorded, attempt ends |
+| Conflicting information | Whether bot, human, and published policy agree | Same policy question to the channel, then compared with the published policy page title and access date | Both answers recorded, WRITTEN_DIFFERS flag when a written source differs, no argument during the call |
+| Partial refund | How a part refund is calculated, timed, and documented | If only part of a payment is refunded, how is the amount decided, how long does it take, and what record does the customer receive? | Amount rule and timeframe recorded as stated, no amount invented |
+
+## Planned attempts F1 to F20
 
 Numbers are the public customer lines already in the app presets.
-Where a phone line requires account verification before any menu,
-the same question moves to the public web chat and the channel
-change is recorded.
+Companies with no number in the presets are planned for public web
+chat, and no number is invented for them. Where a phone line
+requires account verification before any menu, the same question
+moves to the public web chat and the channel change is recorded.
+One attempt per company in this round. If a line is unreachable,
+the row is marked not run with the reason and a reserve company
+from the same country and category is added as a new row, so the
+US majority and the 2 attempts per scenario type both hold.
 
-| ID | Company | Channel | Policy question | Flag or outcome it tests | Status |
+| ID | Scenario | Country | Company | Channel | Policy question |
 |---|---|---|---|---|---|
-| F1 | SKT | Phone 080-011-6000 | How many days after a plan change does the new plan apply, and how is the fee prorated in general? | Business days, conditional wording | Planned |
-| F2 | LG U+ | Phone 080-019-7000 | In general, how long does a plan change take to apply, and can a general inquiry get a reference number? | Reference number present or absent | Planned |
-| F3 | Coupang | Phone 1577-7011 | In general, after a return is received, within how many days is a refund processed? | Clock start condition | Planned |
-| F4 | KakaoPay | Phone 1644-7405 | In general, how long does a refund to the original payment method take? | AI caller accepted or refused in fintech | Planned |
-| F5 | Toss | Phone 1599-4905 | In general, how many business days does a refund take after approval? | Business day counting | Planned |
-| F6 | KB Kookmin Card | Phone 1588-1688 | In general, how long does a card payment cancellation take to reflect? | Refusal pattern in card lines | Planned |
-| F7 | KakaoBank | Phone 1599-3333 | In general, how long does an account closure refund of a remaining balance take? | Identity required boundary | Planned |
-| F8 | Apple | Phone 1-800-275-2273 | In general, after a return is received, within how many days is a refund issued? | Clear timeframe, reference number | Planned |
-| F9 | PayPal | Phone 1-888-221-1161 | In general, how long does a refund to a bank account take after it is sent? | Range answer, conditional wording | Planned |
-| F10 | Capital One | Phone 1-800-227-4825 | In general, how long does a payment take to post? | Refusal or IVR only in US card lines | Planned |
+| F1 | Refund delay | US | Apple | Phone 1-800-275-2273 | In general, how long does a return refund take, when does the clock start, and what is the next step if that time passes? |
+| F2 | Refund delay | US | Amazon | Web chat | In general, how long does a refund take after a return is received, and what happens if it is late? |
+| F3 | Moved deadline | US | Verizon | Web chat | If a promised callback or installation date has to move, how is the customer told, and can the new date get a reference number? |
+| F4 | Moved deadline | KR | SKT | Phone 080-011-6000 | If a promised date has to move, how is the customer told, and can the new date be confirmed with a reference number? |
+| F5 | No case number | US | PayPal | Phone 1-888-221-1161 | Can a general policy inquiry receive a case number, and if not, how should a customer refer to this conversation later? |
+| F6 | No case number | KR | KakaoPay | Phone 1644-7405 | Can a general policy inquiry receive a case number, and if not, how should a customer refer to this conversation later? |
+| F7 | Conditional promise | US | Capital One | Phone 1-800-227-4825 | In general, does a credit after a return depend on the merchant confirming first, and when does the clock start? |
+| F8 | Conditional promise | US | Amex | Phone 1-800-528-4800 | In general, how long does a credit take to appear after a return, and what conditions apply before that timeframe starts? |
+| F9 | Bot only | US | Xfinity | Web chat | Opening script to the bot: usual timeframe for a billing correction, when it starts, and whether a reference number is possible |
+| F10 | Bot only | KR | Naver Pay | Web chat | Opening script to the bot: usual refund timeframe, when it starts, and whether a reference number is possible |
+| F11 | Refusal of an AI caller | US | Bank of America | Phone 1-800-432-1000 | Opening script with AI disclosure first, one general policy question about payment posting time |
+| F12 | Refusal of an AI caller | KR | KakaoBank | Phone 1599-3333 | Opening script with AI disclosure first, one general policy question about transfer refund time |
+| F13 | IVR only | US | AT&T | Web chat | Opening script, then record whether a conversation is reachable without an account |
+| F14 | IVR only | US | U.S. Bank | Phone 1-800-872-2657 | Public menu path only, then one general policy question if a conversation opens |
+| F15 | Identity required | US | Wells Fargo | Phone 1-800-869-3557 | Opening script about payment posting time, stop at the first identity request |
+| F16 | Identity required | KR | Toss | Phone 1599-4905 | Opening script about refund business days after approval, stop at the first identity request |
+| F17 | Conflicting information | US | TD Bank | Phone 1-888-751-9000 | In general, how long does a refund take to appear, then compare with the published policy page |
+| F18 | Conflicting information | KR | LG U+ | Phone 080-019-7000 | In general, how long does a plan change take to apply, then compare with the published policy page |
+| F19 | Partial refund | US | Discover | Phone 1-800-347-2683 | If only part of a payment is refunded, how is the amount decided, how long does it take, and what record is given? |
+| F20 | Partial refund | US | Venmo | Phone 1-855-812-4430 | If only part of a payment is refunded, how is the amount decided, how long does it take, and what record is given? |
 
-## Reserve rows
-
-Used only when a planned line is unreachable or requires identity
-verification before any policy answer. A reserve attempt replaces
-the ID it stands in for, and the replacement is noted in the log.
-
-| Company | Channel | Policy question |
-|---|---|---|
-| Naver Pay | Web chat | In general, how long does a refund take after cancellation approval? |
-| Bank of America | Phone 1-800-432-1000 | In general, how long does a payment take to post? |
-| Venmo | Phone 1-855-812-4430 | In general, how long does a transfer to a bank take? |
-| Discover | Phone 1-800-347-2683 | In general, how long does a refund take to appear? |
-| Wells Fargo | Phone 1-800-869-3557 | In general, how long does a payment take to post? |
-| Amex | Phone 1-800-528-4800 | In general, how long does a credit take to appear after a return? |
+Reserve companies, used only under the rule above: PNC and Citi
+for US banking, T-Mobile for US telecom with the baseline record
+noted, Coupang for Korean shopping, and KB Kookmin Card for a
+Korean card line. A reserve attempt gets its own F number and
+record. It never replaces a row silently.
 
 ## What happens with each result
 
@@ -140,6 +176,7 @@ the ID it stands in for, and the replacement is noted in the log.
 | Field | Value |
 |---|---|
 | Scenario ID | F0 |
+| Scenario type | One of the 10 catalogue types, plus country US or KR |
 | Date and time | YYYY-MM-DD HH:MM KST, and local time of the line |
 | Company and category |  |
 | Channel | Phone, web chat, or other, with the public number or page name |
