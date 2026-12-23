@@ -3,7 +3,7 @@ frontend:
   phases:
     build:
       commands:
-        - 'sed -i "s/>local</>${AWS_COMMIT_ID:0:7}</" index.html'
+        - 'commit=$(git rev-parse --short HEAD 2>/dev/null || printf %s "$AWS_COMMIT_ID" | cut -c1-7); sed -i "s/id=\"build-commit\">local</id=\"build-commit\">$commit</" index.html'
   artifacts:
     baseDirectory: .
     files:
