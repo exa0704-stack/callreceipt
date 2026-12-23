@@ -5,14 +5,18 @@ const REFUSED = [/AI.*(거절|제한|이용할 수 없)/, /not able to assist AI
 const IDENTITY = [/본인\s*인증/, /신원\s*확인/, /identity verification/i, /verify your identity/i, /account number.*required/i];
 function kindOf(text){ if(/환불|refund/i.test(text))return 'refund'; if(/배송|택배|delivery|shipping/i.test(text))return 'delivery'; if(/교환|exchange/i.test(text))return 'exchange'; return 'general'; }
 export function extractPromises(turns){
-  const out=[];
+  const out=[]; let lastKind=null;
   turns.forEach((t,i)=>{
     const text=String(t.text||'');
+    // A correction turn often omits the topic word ("Correction: 7 days").
+    // Inherit the previous promise kind so conflict checks still compare.
+    const kind=kindOf(text)==='general'&&lastKind?lastKind:kindOf(text);
     let m=text.match(/(\d{4}-\d{2}-\d{2})/);
-    if(m) out.push({kind:kindOf(text),due:m[1],speaker:t.speaker||null,turnIndex:i,quote:text});
+    if(m) out.push({kind,due:m[1],speaker:t.speaker||null,turnIndex:i,quote:text});
     m=text.match(/(\d+)\s*(?:business days|영업일)/i);
-    if(m) out.push({kind:kindOf(text),businessDays:Number(m[1]),speaker:t.speaker||null,turnIndex:i,quote:text});
-    else { m=text.match(/(\d+)\s*(?:days|일\s*이내|일\s*안에)/i); if(m) out.push({kind:kindOf(text),days:Number(m[1]),speaker:t.speaker||null,turnIndex:i,quote:text}); }
+    if(m) out.push({kind,businessDays:Number(m[1]),speaker:t.speaker||null,turnIndex:i,quote:text});
+    else { m=text.match(/(\d+)\s*(?:days|일\s*이내|일\s*안에)/i); if(m) out.push({kind,days:Number(m[1]),speaker:t.speaker||null,turnIndex:i,quote:text}); }
+    if(out.length&&out[out.length-1].turnIndex===i)lastKind=kind;
   });
   return out;
 }
@@ -20,7 +24,7 @@ export function evidenceGrade(input){
   const turns=input.turns||[];
   const labeled=turns.length>0&&turns.every(t=>t.speaker);
   if(input.capture!=='verbatim'||!labeled) return 'C';
-  return turns.some(t=>t.at)?'A':'B';
+  return turns.every(t=>t.at)?'A':'B';
 }
 export const FLAG_TEXT={
   BOT_ONLY:{en:'Only a bot answered. No human agent made this promise.',ko:'챗봇만 답했어요. 상담원이 한 약속이 아니에요.'},
@@ -37,9 +41,20 @@ export const FLAG_TEXT={
   SPEAKER_UNLABELED:{en:'Some turns have no speaker label.',ko:'발언자 표시가 없는 말이 있어요.'},
   PROMISE_CHANGED:{en:'The promised deadline changed.',ko:'약속한 기한이 바뀌었어요.'},
 };
+function addDays(base,n,business){
+  const d=new Date(base+'T00:00:00Z'); let left=n;
+  while(left>0){ d.setUTCDate(d.getUTCDate()+1); if(!business||(d.getUTCDay()!==0&&d.getUTCDay()!==6))left--; }
+  return d.toISOString().slice(0,10);
+}
 export function analyzeReceipt(input={},opts={}){
   const turns=Array.isArray(input.turns)?input.turns:[];
   const promises=extractPromises(turns);
+  const baseDate=opts.baseDate||input.baseDate;
+  if(baseDate)for(const p of promises){
+    if(p.due)p.dueAt=p.due;
+    else if(p.businessDays!==undefined)p.dueAt=addDays(baseDate,p.businessDays,true);
+    else if(p.days!==undefined)p.dueAt=addDays(baseDate,p.days,false);
+  }
   const flags=new Set();
   const speakers=new Set(turns.map(t=>t.speaker).filter(Boolean));
   if(turns.some(t=>!t.speaker))flags.add('SPEAKER_UNLABELED');
@@ -62,8 +77,8 @@ export function analyzeReceipt(input={},opts={}){
   if(mandate&&order&&typeof mandate.maxPrice==='number'&&typeof order.price==='number'&&order.price>mandate.maxPrice)flags.add('MANDATE_EXCEEDED');
   const today=opts.today||input.today;
   const checks=opts.paymentChecks||input.paymentChecks||[];
-  const refund=promises.find(p=>p.kind==='refund'&&p.due);
-  if(refund&&today&&refund.due<today&&checks.some(c=>c.status==='approved'))flags.add('REFUND_NOT_REFLECTED');
+  const refund=promises.find(p=>p.kind==='refund'&&(p.dueAt||p.due));
+  if(refund&&today&&(refund.dueAt||refund.due)<today&&checks.some(c=>c.status==='approved'))flags.add('REFUND_NOT_REFLECTED');
   const byKind={};
   for(const p of promises){const v=p.due??p.businessDays??p.days; if(byKind[p.kind]!==undefined&&String(byKind[p.kind])!==String(v))flags.add('PROMISE_CHANGED'); byKind[p.kind]=v;}
   const caseMatch=allText.match(/(?:case|reference|접수번호|케이스)\s*(?:number|no\.?|번호)?\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,})/i);

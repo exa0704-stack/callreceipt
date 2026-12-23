@@ -9,7 +9,7 @@ export async function sha256Hex(text){
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 export async function sealRecord(record,{prev=null,serverTime=new Date().toISOString()}={}){
-  const payload={turns:record.turns||[],promises:record.promises||[],flags:record.flags||[],mandateHash:record.mandateHash||null,prev};
+  const payload={turns:record.turns||[],promises:record.promises||[],flags:record.flags||[],mandateHash:record.mandateHash||null,order:record.order||null,prev};
   const hash=await sha256Hex(canonicalJSON(payload));
   return {sealId:'seal_'+hash,hash,prev,serverTime,v:1,payload};
 }
