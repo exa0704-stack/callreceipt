@@ -28,11 +28,11 @@ https://callreceipt.amplify.app. There is no reserved-concurrency setting
 on the function: the account's Lambda concurrency limit is 10, which limits
 how many invocations run at once. it is not a cap on total request volume,
 so it does not by itself bound cost. `template.yaml` defines a CloudWatch
-alarm (`InvocationAlarm`) that fires when invocations exceed 5,000 in a
-day (Sum over an 86,400-second period, threshold 5000,
+alarm (`InvocationAlarm`) that fires when invocations exceed 1,000 in an
+hour (Sum over a 3,600-second period, threshold 1000,
 GreaterThanThreshold). The alarm's actions (ALARM and OK) publish to an
 SNS topic (`AlertTopic`) with an email subscription to the `AlertEmail`
-parameter (default exa0704@gmail.com; SNS email is free for the first
+parameter (no default in the repo; pass it at deploy time; SNS email is free for the first
 1,000 notifications/month). After deploying, confirm the SNS subscription
 from the confirmation email, or no alerts will be delivered. The function
 logs in JSON format at WARN level for both application and system logs

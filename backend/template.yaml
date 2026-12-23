@@ -13,7 +13,6 @@ Parameters:
     Default: https://callreceipt.amplify.app
   AlertEmail:
     Type: String
-    Default: exa0704@gmail.com
     Description: Email for invocation alarm notifications (SNS subscription must be confirmed)
 Resources:
   AlertTopic:
@@ -68,16 +67,16 @@ Resources:
   InvocationAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmDescription: CallReceipt share function >5000 invocations/day
+      AlarmDescription: CallReceipt share function >1000 invocations/hour
       AlarmActions: [!Ref AlertTopic]
       OKActions: [!Ref AlertTopic]
       Namespace: AWS/Lambda
       MetricName: Invocations
       Dimensions: [{ Name: FunctionName, Value: !Ref ShareFunction }]
       Statistic: Sum
-      Period: 86400
+      Period: 3600
       EvaluationPeriods: 1
-      Threshold: 5000
+      Threshold: 1000
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
 Outputs:
