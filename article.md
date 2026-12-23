@@ -67,7 +67,7 @@ receipt quotes and a case number for 30 days. Creators can delete it early; only
 I used the Amplify skill from the AWS Agent Toolkit, installed for
 Kiro, and kept the genuine log in the repository.
 
-310 automated checks pass, with clocks pinned so results do not
+274 automated checks pass, with clocks pinned so results do not
 depend on the run date. CI runs on every push and once a day. A
 synthetic holdout set scored 9/10 exact on its first run and 10/10
 after a fix; the rerun is not a holdout result. Synthetic demos, 20
@@ -121,7 +121,7 @@ stores nothing worth stealing.
 - Apple Calendar may create a duplicate instead of updating an event,
   and update and cancel behavior on a real iPhone is unconfirmed.
 - The Coupang number is partially confirmed, Korean 2028 holidays are
-  provisional, and the footer commit label is a local placeholder.
+  provisional,.
 - Every number in this article comes from one facts file in the
   repository, checked by tests, after documents once disagreed.
 

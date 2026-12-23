@@ -109,7 +109,7 @@ folder with any static host.
 cd tests && npm ci && npm test
 ```
 
-310 automated checks pass, with clocks pinned so results do not depend
+274 automated checks pass, with clocks pinned so results do not depend
 on the run date. CI runs on every push and once a day. A synthetic
 holdout set scored 9/10 exact on its first run and 10/10 after a fix;
 the rerun is not a holdout result, and neither number is real-call
@@ -140,7 +140,7 @@ Amplify skill was used in this build; see `docs/agent-toolkit-log.md`.
 - No reserved concurrency cap is set (account Lambda limit is 10).
   Seal spam would hurt availability before it could create a bill.
 - Coupang is partially confirmed, Korean 2028 holidays are provisional,
-  and the footer commit label is a local placeholder.
+ .
 - This is not legal advice, and a receipt is a record you wrote
   yourself. Sealing makes the timing hard to dispute, not the content.
 
