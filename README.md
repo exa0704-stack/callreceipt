@@ -15,7 +15,7 @@ deadline, every change is sealed too.**
 - Demo video: https://youtu.be/PdoDAQG6U2U
 
 AWS Amplify Your Ideas hackathon, Daily Life Enhancement. Version 8.0,
-2026-12-22, one static file of about 169 KB.
+2026-12-22, one static file of about 172 KB.
 
 ## Try it in two minutes
 
@@ -44,7 +44,7 @@ Your phone                          AWS (ap-southeast-2)
 +-----------------------------+     +------------------------------+
 | receipt + random nonce      |     | Lambda Function URL          |
 | SHA-256 hash on device      |     | stores hash, prev, time only |
-| words never leave the phone |     | DynamoDB, 400-day TTL        |
+| sealing sends hash and time |     | DynamoDB, 400-day TTL        |
 +-----------------------------+     +------------------------------+
 ```
 
@@ -109,13 +109,13 @@ folder with any static host.
 cd tests && npm ci && npm test
 ```
 
-301 automated checks pass, with clocks pinned so results do not depend
+310 automated checks pass, with clocks pinned so results do not depend
 on the run date. CI runs on every push and once a day. A synthetic
 holdout set scored 9/10 exact on its first run and 10/10 after a fix;
 the rerun is not a holdout result, and neither number is real-call
 accuracy.
 
-Deploy: Amplify builds `dist` from `index.html`; `backend/` holds the
+Deploy: Amplify serves root `index.html`, stamping commit from `AWS_COMMIT_ID`; `backend/` holds the
 dependency-free Lambda handler and SAM template. The AWS Agent Toolkit
 Amplify skill was used in this build; see `docs/agent-toolkit-log.md`.
 
