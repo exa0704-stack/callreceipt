@@ -1,4 +1,9 @@
 {
+  "name": "callreceipt",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
   "servers": {
     "default": {
       "entrypoint": "dist/server.mjs"
@@ -6,7 +11,7 @@
   },
   "deploy": {
     "install": "npm install --no-save @aws-amplifygen3/adapter-nodejs@1.0.0",
-    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/server.mjs",
+    "build": "npm run build && npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/server.mjs",
     "output_directory": ".amplify"
   }
 }
