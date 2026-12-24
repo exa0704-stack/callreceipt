@@ -1,0 +1,6 @@
+dist/
+.amplify/
+node_modules/
+
+
+
