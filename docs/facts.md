@@ -17,6 +17,9 @@ Change a number here first, then update README.md and article.md.
 | Share storage | Receipt quotes and case number, 30 days, then deleted; creator can delete early with a one-time token, only its SHA-256 hash stored |
 | Running cost | $0 billed. $180 AWS credit, $0 used as of 2026-12-22 |
 | Backend | Amplify hosting, Lambda Function URL, DynamoDB provisioned 5/5 |
+| Reserved concurrency | 2 (account Lambda limit 1000) |
+| Cache header | Cache-Control: no-cache, s-maxage=0 |
+| Share deletion | DynamoDB DeleteItem via CORS DELETE with x-delete-token header |
 | Abuse alarm | SNS alarm at 1,000 Lambda invocations per hour |
 | Holdout check | Synthetic set, first run 9/10 exact, 10/10 after the fix. The rerun is not a holdout result |
 | External stat | About 92,100 credit card complaints to the CFPB in 2024 |

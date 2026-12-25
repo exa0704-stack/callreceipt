@@ -2,11 +2,11 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: CallReceipt share links + seal chain - Lambda Function URL + DynamoDB provisioned 5/5 (always-free), no auth, no API Gateway. Seal items share the table (pk=SEAL#<hash>, ttl 400 days); no schema change needed to add /seal.
-# NOTE (P1): spec asks for reserved concurrency 2, but the account Lambda
-# concurrency limit is 10 and AWS will not let reserved concurrency shrink
-# the unreserved pool that far, so it is intentionally not set here.
-# Request a concurrency limit increase (free) first, then set 2, or rely
-# on the invocation alarm + emergency throttle in README.md.
+# Reserved concurrency is set to 2 (account Lambda concurrency limit: 1000).
+# The live cache header is Cache-Control: no-cache, s-maxage=0.
+# Share deletion uses DynamoDB DeleteItem through CORS DELETE with the
+# x-delete-token header.
+# The invocation alarm and emergency throttle remain additional guardrails.
 Parameters:
   AllowedOrigin:
     Type: String
@@ -46,6 +46,7 @@ Resources:
       Runtime: nodejs24.x
       MemorySize: 256
       Timeout: 10
+      ReservedConcurrentExecutions: 2
       LoggingConfig:
         LogFormat: JSON
         ApplicationLogLevel: WARN

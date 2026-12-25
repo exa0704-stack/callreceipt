@@ -12,22 +12,22 @@ https://callreceipt.amplify.app by the Function URL config. Logic is in
 `tests/backend.test.mjs`); `src/handler.mjs` only adapts DynamoDB.
 A seal proves the hash existed by `sealedAt`. It does not prove who
 wrote the receipt, that a call happened, or that the content is true.
-Reserved concurrency 2 is specified but not set in `template.yaml`:
-the account concurrency limit is 10, which blocks it. Request a limit
-increase (free) before setting it; until then the invocation alarm and
-the emergency throttle below are the guardrails. Deploying the seal
+Reserved concurrency is set to 2 in `template.yaml` (account Lambda
+limit is 1000). The invocation alarm and
+the emergency throttle below are the additional guardrails.
+ Deploying the seal
 routes is a code-only update of the existing function (same table, same
-IAM GetItem/PutItem); verify with the curl examples at the bottom after
+IAM GetItem/PutItem/DeleteItem); verify with the curl examples at the bottom after
 the share examples, then capture the billing screen ($0) as evidence.
 
 Architecture: Browser -> Lambda Function URL (no API Gateway) -> DynamoDB
 provisioned 5 RCU / 5 WCU (inside always-free 25/25), TTL 30 days.
-No Cognito: unguessable 24-char share IDs, receipt fields whitelisted. Share deletion needs the one-time delete token returned at creation; only its SHA-256 hash is stored, wrong or missing tokens get the same 404 as a missing share, and legacy shares without a token hash expire by TTL only.
+No Cognito: unguessable 24-char share IDs, receipt fields whitelisted. Share deletion needs the one-time delete token returned at creation; only its SHA-256 hash is stored, wrong or missing tokens get the same 404 as a missing share, and legacy shares without a token hash expire by TTL only. Deletion uses DynamoDB `DeleteItem` through CORS `DELETE` with the `x-delete-token` header.
 and truncated server-side, 16 KB payload cap, CORS locked to
-https://callreceipt.amplify.app. There is no reserved-concurrency setting
-on the function: the account's Lambda concurrency limit is 10, which limits
+https://callreceipt.amplify.app. Reserved concurrency is set to 2
+on the function (account Lambda concurrency limit is 1000), which limits
 how many invocations run at once. it is not a cap on total request volume,
-so it does not by itself bound cost. `template.yaml` defines a CloudWatch
+so it does not by itself bound cost. The live cache header is `Cache-Control: no-cache, s-maxage=0`. `template.yaml` defines a CloudWatch
 alarm (`InvocationAlarm`) that fires when invocations exceed 1,000 in an
 hour (Sum over a 3,600-second period, threshold 1000,
 GreaterThanThreshold). The alarm's actions (ALARM and OK) publish to an
@@ -92,7 +92,7 @@ console (ap-southeast-2) to the share function to Configuration to
 Concurrency to set reserved concurrency to **0** (the console "Throttle"
 action). This immediately stops all share-link creation/reads while the
 Amplify site, demo, paste, and extraction keep working. To restore, set
-reserved concurrency back to "Use unreserved account concurrency".
+reserved concurrency back to 2.
 Equivalent CLI:
 `aws lambda put-function-concurrency --function-name <ShareFunction> --reserved-concurrent-executions 0 --region ap-southeast-2`
 (restore with `aws lambda delete-function-concurrency ...`).

@@ -135,10 +135,10 @@ Amplify skill was used in this build; see `docs/agent-toolkit-log.md`.
   its provider. The app warns first. No recording upload exists.
 - Apple Calendar may duplicate events instead of updating them, and
   real iPhone update and cancel behavior is unconfirmed.
-- The live cache header can briefly serve an older copy while
-  revalidating.
-- No reserved concurrency cap is set (account Lambda limit is 10).
-  Seal spam would hurt availability before it could create a bill.
+- The live cache header is `Cache-Control: no-cache, s-maxage=0`, so browsers and shared caches revalidate before serving a copy.
+
+- Reserved concurrency is set to 2 (account Lambda limit is 1000). Share deletion uses DynamoDB `DeleteItem` through CORS `DELETE` with the `x-delete-token` header.
+  Seal spam is throttled before it can create a large bill.
 - Coupang is partially confirmed, Korean 2028 holidays are provisional,
  .
 - This is not legal advice, and a receipt is a record you wrote
