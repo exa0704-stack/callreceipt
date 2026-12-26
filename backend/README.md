@@ -1,6 +1,6 @@
 # CallReceipt backend: share links + seal chain
 
-Seal chain (P1 local, not yet deployed): `POST /seal` with
+Seal chain (deployed): `POST /seal` with
 `{"hash":"<64 hex>","prev":null,"v":1}` stores only the hash, the
 previous seal id, and the server time (`sealedAt`, UTC) in the same
 DynamoDB table (`pk=SEAL#<hash>`), TTL 400 days. Re-sealing the same
@@ -15,10 +15,10 @@ wrote the receipt, that a call happened, or that the content is true.
 Reserved concurrency is set to 2 in `template.yaml` (account Lambda
 limit is 1000). The invocation alarm and
 the emergency throttle below are the additional guardrails.
- Deploying the seal
-routes is a code-only update of the existing function (same table, same
-IAM GetItem/PutItem/DeleteItem); verify with the curl examples at the bottom after
-the share examples, then capture the billing screen ($0) as evidence.
+ The seal
+routes were deployed as a code-only update of the existing function (same table, same
+IAM GetItem/PutItem/DeleteItem); verified with the curl examples at the bottom after
+the share examples, with the billing screen ($0) captured as evidence.
 
 Architecture: Browser -> Lambda Function URL (no API Gateway) -> DynamoDB
 provisioned 5 RCU / 5 WCU (inside always-free 25/25), TTL 30 days.
