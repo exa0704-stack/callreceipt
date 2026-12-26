@@ -121,7 +121,7 @@ stores nothing worth stealing.
 - Apple Calendar may create a duplicate instead of updating an event,
   and update and cancel behavior on a real iPhone is unconfirmed.
 - The Coupang number is partially confirmed, Korean 2028 holidays are
-  provisional,.
+  provisional.
 - Every number in this article comes from one facts file in the
   repository, checked by tests, after documents once disagreed.
 
