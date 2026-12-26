@@ -138,8 +138,7 @@ Amplify skill was used in this build; see `docs/agent-toolkit-log.md`.
 - Live cache header: `Cache-Control: no-cache, s-maxage=0`; browsers revalidate before serving a copy.
 
 - Reserved concurrency is 2 (account limit 1,000). Share deletion uses DynamoDB `DeleteItem` via CORS `DELETE` and `x-delete-token`.
-- Coupang is partially confirmed, Korean 2028 holidays are provisional,
- .
+- Coupang is partially confirmed, Korean 2028 holidays are provisional.
 - This is not legal advice, and a receipt is a record you wrote
   yourself. Sealing makes the timing hard to dispute, not the content.
 
