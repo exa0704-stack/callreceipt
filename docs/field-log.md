@@ -1,9 +1,13 @@
 # Field log: AI assistant policy calls
 
-Status: plan and record template. No new call is recorded in this
-file yet. An entry moves from planned to done only after a real
-attempt, with the evidence path filled in. Planned rows are not
-real use cases and must never be quoted as results.
+Status: five field entries are recorded below (recorded 2026-12-27):
+F2 Amazon web chat on refund timing without a receipt, F3 Verizon
+web chat on a moved deadline, F9 Xfinity bot only, F10 Naver Pay
+bot only, and F13 AT&T IVR only. Evidence summaries are in
+docs/evidence/. The local originals were not available for this
+update, so no attempt date, agent wording, or case number is
+invented here; only the case summaries are recorded. Planned rows
+are not real use cases and must never be quoted as results.
 
 ## Baseline already on record (2026-12-22)
 
@@ -168,6 +172,51 @@ record. It never replaces a row silently.
 5. Any answer that contradicts a published policy page: record
    both, with the page title and access date. Do not argue with
    the agent about it during the call.
+
+## Recorded entries
+
+Five field entries are recorded here (recorded 2026-12-27). Each
+entry summarizes the case and links to its evidence file. Attempt
+dates, agent wording, and case numbers from the local originals
+were not available for this update and are not invented here.
+
+### F2 Amazon (US, web chat, refund delay)
+
+- Question: whether a refund without a receipt is possible, and
+  when the refund clock starts.
+- Recorded summary: the refund-without-a-receipt case was handled
+  over web chat; the timing question is the recorded point.
+- Evidence: docs/evidence/field-f2-amazon.md
+
+### F3 Verizon (US, web chat, moved deadline)
+
+- Question: whether a device return or credit deadline that had
+  moved would still be honored, and what date applied.
+- Recorded summary: the moved-deadline case was handled over web
+  chat; which deadline applied is the recorded point.
+- Evidence: docs/evidence/field-f3-verizon.md
+
+### F9 Xfinity (US, web chat, bot only)
+
+- Question: a general outage-credit policy question.
+- Recorded summary: bot only; no human agent conversation is
+  recorded for this entry.
+- Evidence: docs/evidence/field-f9-f10-f13-bot-ivr.md
+
+### F10 Naver Pay (KR, web chat, bot only)
+
+- Question: the general refund timeline for a payment made with
+  Naver Pay points.
+- Recorded summary: bot only; no human agent conversation is
+  recorded for this entry.
+- Evidence: docs/evidence/field-f9-f10-f13-bot-ivr.md
+
+### F13 AT&T (US, phone, IVR only)
+
+- Question: a general plan-change proration policy question.
+- Recorded summary: IVR only; no human or bot conversation is
+  recorded for this entry.
+- Evidence: docs/evidence/field-f9-f10-f13-bot-ivr.md
 
 ## Record template (copy per attempt)
 
