@@ -6,8 +6,7 @@ web chat on a moved deadline, F9 Xfinity bot only, F10 Naver Pay
 bot only, and F13 AT&T IVR only. Evidence summaries are in
 docs/evidence/. The local originals were not available for this
 update, so no attempt date, agent wording, or case number is
-invented here; only the case summaries are recorded. Planned rows
-are not real use cases and must never be quoted as results.
+invented here; only the case summaries are recorded. Planned rows are not real use cases and must never be quoted as results.
 
 ## Baseline already on record (2026-12-22)
 
