@@ -1,0 +1,62 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F13",
+  "callDate": "2026-12-23",
+  "receipt": {
+    "callDate": "2026-12-23",
+    "calls": [
+      {
+        "callDate": "2026-12-23",
+        "quotes": [
+          "Payments post to your account immediately, but can take up to two business days to appear online."
+        ]
+      }
+    ],
+    "caseNumber": null,
+    "company": "AT&T",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-23",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": "Payments post to your account immediately, but can take up to two business days to appear online.",
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-23",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "2d80c8c9b798aca56151a622e616197e",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_a9a3464996c2df055a4c24a10941f3388094442a44e21c6d1f43820e928842c0",
+      "hash": "a9a3464996c2df055a4c24a10941f3388094442a44e21c6d1f43820e928842c0",
+      "prev": null,
+      "sealedAt": "2026-12-23T16:49:40.990Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}

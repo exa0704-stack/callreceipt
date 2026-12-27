@@ -1,0 +1,63 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F3",
+  "callDate": "2026-12-23",
+  "receipt": {
+    "callDate": "2026-12-23",
+    "calls": [
+      {
+        "callDate": "2026-12-23",
+        "quotes": [
+          "Notice timeframes and when they begin depend on the specific service, order type, and reason for the change."
+        ]
+      }
+    ],
+    "caseNumber": null,
+    "company": "Verizon",
+    "companyCountry": "US",
+    "flags": [
+      "CONDITIONAL",
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-23",
+        "callIndex": 1,
+        "conditional": true,
+        "due": null,
+        "dueFrom": null,
+        "quote": "Notice timeframes and when they begin depend on the specific service, order type, and reason for the change.",
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-23",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "f5f644d24a9f1cbe09355d4309df3a49",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_7d756dbe3df385c1b14c30955e2ed517311c0fa8a9864f646711d4ca43bf553e",
+      "hash": "7d756dbe3df385c1b14c30955e2ed517311c0fa8a9864f646711d4ca43bf553e",
+      "prev": null,
+      "sealedAt": "2026-12-23T16:49:39.133Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}

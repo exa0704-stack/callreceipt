@@ -1,0 +1,62 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F9",
+  "callDate": "2026-12-23",
+  "receipt": {
+    "callDate": "2026-12-23",
+    "calls": [
+      {
+        "callDate": "2026-12-23",
+        "quotes": [
+          "There is no reference; however, you can contact us back again after 48 to 72 hours."
+        ]
+      }
+    ],
+    "caseNumber": null,
+    "company": "Xfinity",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-23",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": "There is no reference; however, you can contact us back again after 48 to 72 hours.",
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-23",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "8385bed24a9794329131bbe7968725cf",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_8aa8b05a45e24c8e0e8a8215bcc7e5ed8b530230d762bb8231a3cc05a07cedd9",
+      "hash": "8aa8b05a45e24c8e0e8a8215bcc7e5ed8b530230d762bb8231a3cc05a07cedd9",
+      "prev": null,
+      "sealedAt": "2026-12-23T16:49:40.521Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}
