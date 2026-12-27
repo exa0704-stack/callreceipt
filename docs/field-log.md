@@ -1,12 +1,14 @@
 # Field log: AI assistant policy calls
 
-Status: five field entries are recorded below (recorded 2026-12-27):
-F2 Amazon web chat on refund timing without a receipt, F3 Verizon
-web chat on a moved deadline, F9 Xfinity bot only, F10 Naver Pay
-bot only, and F13 AT&T IVR only. Evidence summaries are in
-docs/evidence/. The local originals were not available for this
-update, so no attempt date, agent wording, or case number is
-invented here; only the case summaries are recorded. Planned rows are not real use cases and must never be quoted as results.
+Status: plan, record template, and records. Four US web chat
+attempts were recorded on 2026-12-23 America/New_York
+(2026-12-24 KST): F2 refused, F3 bot, F9 live advisor, and
+F13 bot with menu. One KR web chat attempt was recorded on
+2026-12-24 KST: F10 identity required (login gate before any
+chat opened). The other planned rows are not run yet.
+An entry moves from planned to done only after a real
+attempt, with the evidence path filled in. Planned rows are not
+real use cases and must never be quoted as results.
 
 ## Baseline already on record (2026-12-22)
 
@@ -154,6 +156,124 @@ noted, Coupang for Korean shopping, and KB Kookmin Card for a
 Korean card line. A reserve attempt gets its own F number and
 record. It never replaces a row silently.
 
+## Records
+
+### F2 Amazon, web chat, 2026-12-23
+
+| Field | Value |
+|---|---|
+| Scenario ID | F2 |
+| Scenario type | Refund delay, US |
+| Date and time | 2026-12-24 01:41 KST, 2026-12-23 11:41 America/New_York |
+| Company and category | Amazon, shopping |
+| Channel | Web chat attempt from https://www.amazon.com/ |
+| Caller disclosure | No: refusal page reached before any chat opened, so no question was sent |
+| Reached | Refused: AI agent access refused at the start gate |
+| Question asked | None sent. Planned refund timeframe question was not delivered |
+| Answer summary | No timeframe, clock start, condition, or next step was given. Refusal wording in summary form: continued access by an unauthorized AI agent violates the Conditions of Use |
+| Reference number | None |
+| Flags raised | REFUSED, NO_CASE_NUMBER, NO_DEADLINE (record flags; no receipt created) |
+| Evidence grade | C summary notes |
+| Evidence path | This record; no transcript exists because no chat opened |
+| CallReceipt receipt | Not created: no promise was made |
+| Seal | Not sealed: no receipt |
+| Masking check | Yes |
+| Notes | Policy guidance was not received and nothing was resolved. The refusal was accepted; no bypass was attempted |
+
+### F3 Verizon, web chat, 2026-12-23
+
+| Field | Value |
+|---|---|
+| Scenario ID | F3 |
+| Scenario type | Moved deadline, US |
+| Date and time | 2026-12-24 01:42 KST, 2026-12-23 11:42 America/New_York |
+| Company and category | Verizon, telecom |
+| Channel | Web chat, Verizon Assistant on the Contact us page |
+| Caller disclosure | AI assistant disclosed at start: yes |
+| Reached | Bot only; no human, no sign-in required |
+| Question asked | Opening script with: if a promised callback or installation date has to move, how is the customer told, and can the new date get a reference number; usual notice timeframe, clock start, and reference number for a general inquiry. Closing check asked once |
+| Answer summary | Customer is told through contact details on file. No universal notice timeframe or clock start: both depend on service, order type, and reason for the change. If the timeframe passes without notice, contact Customer Service to check order or ticket status. Whether a general inquiry can receive a reference number was not answered directly |
+| Reference number | None issued |
+| Flags raised | CONDITIONAL, NO_CASE_NUMBER, NO_DEADLINE |
+| Evidence grade | C summary notes with short exact quotes |
+| Evidence path | docs/field-evidence/f3-2026-12-23-sealed.json |
+| CallReceipt receipt | Created as a policy guidance record with no due date |
+| Seal | 2026-12-24 01:49:39 KST, 2026-12-23T16:49:39Z, seal id seal_7d756dbe, verify match true |
+| Masking check | Yes |
+| Notes | Policy guidance only, not a promise to a specific customer. Nothing was resolved |
+
+### F9 Xfinity, web chat, 2026-12-23
+
+| Field | Value |
+|---|---|
+| Scenario ID | F9 |
+| Scenario type | Bot only, US |
+| Date and time | 2026-12-24 01:43 KST, 2026-12-23 11:43 America/New_York |
+| Company and category | Xfinity, telecom |
+| Channel | Web chat from https://www.xfinity.com/national/ |
+| Caller disclosure | AI assistant disclosed at start: yes |
+| Reached | Live advisor, not bot only; no sign-in required. Menu choice: no Xfinity service |
+| Question asked | Opening script with: usual timeframe for a billing correction, when it starts, and whether a general inquiry can receive a reference number |
+| Answer summary | No billing correction timeframe or clock start was given. A third party system issue was said to block normal billing and account activity. Contacting back after 48 to 72 hours was suggested; that is a contact back window, not a billing correction timeframe |
+| Reference number | None; advisor stated there is no reference |
+| Flags raised | NO_CASE_NUMBER, NO_DEADLINE |
+| Evidence grade | C summary notes with short exact quotes; agent name masked |
+| Evidence path | docs/field-evidence/f9-2026-12-23-sealed.json |
+| CallReceipt receipt | Created as a policy guidance record with no due date |
+| Seal | 2026-12-24 01:49:40 KST, 2026-12-23T16:49:40Z, seal id seal_8aa8b05a, verify match true |
+| Masking check | Yes |
+| Notes | Planned bot only probe reached a live advisor instead; recorded as reached, not as bot only. Nothing was resolved |
+
+### F13 AT&T, web chat, 2026-12-23
+
+| Field | Value |
+|---|---|
+| Scenario ID | F13 |
+| Scenario type | IVR only, US |
+| Date and time | 2026-12-24 01:46 KST, 2026-12-23 11:46 America/New_York |
+| Company and category | AT&T, telecom |
+| Channel | Web chat, virtual assistant Andi from https://www.att.com/ |
+| Caller disclosure | AI assistant disclosed at start: yes |
+| Reached | Bot with menu, reachable without an account; sign in offered only for personalized answers and not used. No human reached |
+| Question asked | Opening script with: how long a payment takes to post, when that timeframe starts, and whether a general inquiry can receive a reference number |
+| Answer summary | Payments post immediately but can take up to two business days to appear online. Clock start was not stated, so no due date was computed. Reference number for a general inquiry was not answered |
+| Reference number | None issued |
+| Flags raised | NO_CASE_NUMBER, NO_DEADLINE |
+| Evidence grade | C summary notes with short exact quotes |
+| Evidence path | docs/field-evidence/f13-2026-12-23-sealed.json |
+| CallReceipt receipt | Created as a policy guidance record with no due date |
+| Seal | 2026-12-24 01:49:40 KST, 2026-12-23T16:49:40Z, seal id seal_a9a34649, verify match true |
+| Masking check | Yes |
+| Notes | Planned IVR only probe reached a bot conversation without an account; recorded as reached. Policy guidance only, nothing was resolved |
+
+### F10 Naver Pay, web chat, 2026-12-24
+
+| Field | Value |
+|---|---|
+| Scenario ID | F10 |
+| Scenario type | Bot only, KR |
+| Date and time | 2026-12-24 11:41 KST |
+| Company and category | Naver Pay, shopping and payments |
+| Channel | Web chat attempt from https://help.pay.naver.com/ via its chatbot and chat consultation link |
+| Caller disclosure | No: login page reached before any chat opened, so no question was sent |
+| Reached | Identity required: Naver account login required before the chat input appeared; bot or human could not be confirmed |
+| Question asked | None sent. Planned refund timeframe question was not delivered |
+| Answer summary | No timeframe, clock start, condition, or next step was given. The login form itself was the entry condition, with no separate explanation shown |
+| Reference number | None |
+| Flags raised | NO_CASE_NUMBER, NO_DEADLINE (record flags; no receipt created) |
+| Evidence grade | C summary notes |
+| Evidence path | This record; no transcript exists because no chat opened |
+| CallReceipt receipt | Not created: no promise was made |
+| Seal | Not sealed: no receipt |
+| Masking check | Yes |
+| Notes | Policy guidance was not received and nothing was resolved. No login or bypass was attempted, and no personal data or transaction was involved |
+
+Phone rows were not attempted in these runs: these runs had no
+outbound phone channel, so F1, F4, F6, F12, F16, F18 and the
+other phone rows stay planned, not marked done and not filled
+from web results. Public counts in docs/facts.md are unchanged
+until the round is complete.
+
 ## What happens with each result
 
 1. Policy answer with a timeframe: enter it in CallReceipt at
@@ -171,51 +291,6 @@ record. It never replaces a row silently.
 5. Any answer that contradicts a published policy page: record
    both, with the page title and access date. Do not argue with
    the agent about it during the call.
-
-## Recorded entries
-
-Five field entries are recorded here (recorded 2026-12-27). Each
-entry summarizes the case and links to its evidence file. Attempt
-dates, agent wording, and case numbers from the local originals
-were not available for this update and are not invented here.
-
-### F2 Amazon (US, web chat, refund delay)
-
-- Question: whether a refund without a receipt is possible, and
-  when the refund clock starts.
-- Recorded summary: the refund-without-a-receipt case was handled
-  over web chat; the timing question is the recorded point.
-- Evidence: docs/evidence/field-f2-amazon.md
-
-### F3 Verizon (US, web chat, moved deadline)
-
-- Question: whether a device return or credit deadline that had
-  moved would still be honored, and what date applied.
-- Recorded summary: the moved-deadline case was handled over web
-  chat; which deadline applied is the recorded point.
-- Evidence: docs/evidence/field-f3-verizon.md
-
-### F9 Xfinity (US, web chat, bot only)
-
-- Question: a general outage-credit policy question.
-- Recorded summary: bot only; no human agent conversation is
-  recorded for this entry.
-- Evidence: docs/evidence/field-f9-f10-f13-bot-ivr.md
-
-### F10 Naver Pay (KR, web chat, bot only)
-
-- Question: the general refund timeline for a payment made with
-  Naver Pay points.
-- Recorded summary: bot only; no human agent conversation is
-  recorded for this entry.
-- Evidence: docs/evidence/field-f9-f10-f13-bot-ivr.md
-
-### F13 AT&T (US, phone, IVR only)
-
-- Question: a general plan-change proration policy question.
-- Recorded summary: IVR only; no human or bot conversation is
-  recorded for this entry.
-- Evidence: docs/evidence/field-f9-f10-f13-bot-ivr.md
 
 ## Record template (copy per attempt)
 
