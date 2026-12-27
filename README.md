@@ -88,6 +88,7 @@ Your phone                          AWS (ap-southeast-2)
 | AI assistant calls, 2026-12-22 | KT: plan change prorated, once a month. Hanjin: pickup in about 3 days. GS SHOP: refund within 7 days after return arrives. T-Mobile: next cycle, reference 301784360 | Real calls by an AI assistant, not the author. Policy answers only, nothing resolved |
 | Refused AI calls, 2026-12-22 | Shinhan, Hyundai, Samsung Card, and Chase refused an AI caller. FedEx gave IVR only | Real attempts, no promise received |
 | Live seal test, 2026-12-22 | Seal created, looked up, bad hash rejected HTTP 400 | Measured live |
+| Five field cases, 2026-12-23/24 (F2, F3, F9, F10, F13) | One live advisor reached (F9); two bot-only, one refusal, one identity check required; sealed evidence for F3, F9, F13 in [docs/field-evidence](docs/field-evidence), details in [docs/field-log.md](docs/field-log.md) | AI assistant policy calls, sealed records |
 
 About 92,100 credit card complaints reached the CFPB in 2024.
 
