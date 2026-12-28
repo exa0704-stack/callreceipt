@@ -5,7 +5,14 @@ attempts were recorded on 2026-12-23 America/New_York
 (2026-12-24 KST): F2 refused, F3 bot, F9 live advisor, and
 F13 bot with menu. One KR web chat attempt was recorded on
 2026-12-24 KST: F10 identity required (login gate before any
-chat opened). The other planned rows are not run yet.
+chat opened). On 2026-12-28 KST the remaining KR phone rows
+were attempted through each company's public web chat under
+the channel change approved 2026-12-27: F18 LG U+ bot
+answered off topic and was sealed; F4 SKT stopped at a login
+gate, F6 KakaoPay's help page rendered blank, F12 KakaoBank
+could not be opened, and F16 Toss showed no public web chat.
+Those four rows are not burned and stay planned for a later
+attempt. The other planned rows are not run yet.
 An entry moves from planned to done only after a real
 attempt, with the evidence path filled in. Planned rows are not
 real use cases and must never be quoted as results.
@@ -268,11 +275,46 @@ record. It never replaces a row silently.
 | Masking check | Yes |
 | Notes | Policy guidance was not received and nothing was resolved. No login or bypass was attempted, and no personal data or transaction was involved |
 
-Phone rows were not attempted in these runs: these runs had no
-outbound phone channel, so F1, F4, F6, F12, F16, F18 and the
-other phone rows stay planned, not marked done and not filled
-from web results. Public counts in docs/facts.md are unchanged
-until the round is complete.
+### F18 LG U+, web chat, 2026-12-28
+
+| Field | Value |
+|---|---|
+| Scenario ID | F18 |
+| Scenario type | Conflicting information, KR |
+| Date and time | 2026-12-28 11:57 to 11:59 KST |
+| Company and category | LG U+, telecom |
+| Channel | Web chat, U+ chatbot at https://chatbot.lguplus.com/ (planned as phone 080-019-7000; channel change approved 2026-12-27, recorded as web chat, not a phone call) |
+| Caller disclosure | AI assistant disclosed at start: yes |
+| Reached | Bot only, opened without login; no human, no identity request |
+| Question asked | Opening script with: how many days a plan change usually takes to apply, when that timeframe starts, and whether a general inquiry can receive a reference number. Closing check asked once |
+| Answer summary | The bot answered off topic with purchase-review guidance and gave no plan-change timeframe, clock start, condition, or next step. The closing check was answered with a contract menu choice, not a next step |
+| Reference number | None issued; whether one is possible was not answered |
+| Flags raised | NO_CASE_NUMBER, NO_DEADLINE |
+| Evidence grade | C summary notes with short exact quotes |
+| Evidence path | docs/field-evidence/f18-2026-12-28-sealed.json |
+| CallReceipt receipt | Created as a bot record with no due date; no policy answer was received |
+| Seal | 2026-12-28 12:00:54 KST, 2026-12-28T03:00:54Z, seal id seal_fc4ec1cf, verify match true |
+| Masking check | Yes |
+| Notes | Published comparison: the LG U+ FAQ page (https://www.lguplus.com/support/online/faq, accessed 2026-12-28) states a mid-month plan change is billed pro rata, old plan before the change day and new plan from the change day, with no number of days stated. The bot gave no timeframe at all, so there is no numeric conflict, only an unanswered question. Policy guidance was not received and nothing was resolved |
+
+### KR rows attempted 2026-12-28, not burned
+
+These four attempts sent no question, so the rows stay planned
+and can be attempted again. They are not results.
+
+| ID | Company | What happened |
+|---|---|---|
+| F4 | SKT | Web chat attempt from https://www.tworld.co.kr/web/support moved to a T ID login page before any chat input opened. Identity required, no question sent, no login attempted |
+| F6 | KakaoPay | Official help page https://support.kakaopay.com/web/faq-list/all rendered as a blank page after waiting and reloading. Whether a public web chat exists could not be confirmed, no question sent |
+| F12 | KakaoBank | https://www.kakaobank.com/ could not be opened in this run, so no chat was reached and no question was sent. Not a refusal and not identity required |
+| F16 | Toss | Official support page https://support.toss.im/ showed help search, FAQ, phone, email, and KakaoTalk routes but no public web chat input. No question sent |
+
+Phone rows were not attempted by phone in these runs: these
+runs had no outbound phone channel. Remaining KR phone rows
+moved to public web chat under the 2026-12-27 channel change,
+recorded above as web chat. US phone rows stay planned, not
+marked done and not filled from web results. Public counts in
+docs/facts.md are unchanged until the round is complete.
 
 ## What happens with each result
 
