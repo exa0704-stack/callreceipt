@@ -1,0 +1,60 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F21",
+  "callDate": "2026-12-28",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Best Buy",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "b8fe21e42122937babf9eaea7dbd7f79",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_b1869752347e6048b9161c1664ae083dac60ecf1aab517c111f457027f4b1c6c",
+      "hash": "b1869752347e6048b9161c1664ae083dac60ecf1aab517c111f457027f4b1c6c",
+      "prev": null,
+      "sealedAt": "2026-12-28T10:51:30.750Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F23",
+  "callDate": "2026-12-28",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Target",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "64a5e972b88c31057e7cb558e126b556",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_8f517b3fcaa7c03af457dab24256b1c097c2ca113e09b9bfa0d65fa7d0ec9902",
+      "hash": "8f517b3fcaa7c03af457dab24256b1c097c2ca113e09b9bfa0d65fa7d0ec9902",
+      "prev": null,
+      "sealedAt": "2026-12-28T10:51:32.687Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}

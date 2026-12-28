@@ -1,0 +1,61 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F25",
+  "callDate": "2026-12-28",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Korean Air",
+    "companyCountry": "KR",
+    "flags": [
+      "CONDITIONAL",
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": true,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "57ecf874c56794c0f54be3425720cd37",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_dc994c5e31a787a17315fb160262fec68975d62577b3f19c78320de83d068d4b",
+      "hash": "dc994c5e31a787a17315fb160262fec68975d62577b3f19c78320de83d068d4b",
+      "prev": null,
+      "sealedAt": "2026-12-28T10:51:33.713Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}

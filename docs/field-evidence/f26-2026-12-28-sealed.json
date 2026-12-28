@@ -1,0 +1,61 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F26",
+  "callDate": "2026-12-28",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Hilton",
+    "companyCountry": "US",
+    "flags": [
+      "CONDITIONAL",
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": true,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "6b64eaed90e08f2315bf034b3c47b79d",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_1551c051bb5698e3839fa8a29695912bf72bafc61434ea3d66c84936f4787010",
+      "hash": "1551c051bb5698e3839fa8a29695912bf72bafc61434ea3d66c84936f4787010",
+      "prev": null,
+      "sealedAt": "2026-12-28T10:51:34.226Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}

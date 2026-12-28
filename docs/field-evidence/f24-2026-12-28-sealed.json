@@ -1,0 +1,60 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F24",
+  "callDate": "2026-12-28",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "LG Electronics",
+    "companyCountry": "KR",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "2f6cbc0dd64bbc88d5f81f26b9a45637",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_a574d39946c8d03fb3f5e4c26e0cd4d7cbd863a527d1a3de5d327f86b6fd8d4c",
+      "hash": "a574d39946c8d03fb3f5e4c26e0cd4d7cbd863a527d1a3de5d327f86b6fd8d4c",
+      "prev": null,
+      "sealedAt": "2026-12-28T10:51:33.207Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}

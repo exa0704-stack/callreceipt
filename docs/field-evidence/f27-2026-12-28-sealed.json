@@ -1,0 +1,60 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F27",
+  "callDate": "2026-12-28",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "TD Bank",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "8ffd32983b36db8122df017bec5d4242",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_daa91c5f8b1df6473a0cb4d6bfb4cc7520ed614f01f6b4a2a162c586cdd0088f",
+      "hash": "daa91c5f8b1df6473a0cb4d6bfb4cc7520ed614f01f6b4a2a162c586cdd0088f",
+      "prev": null,
+      "sealedAt": "2026-12-28T10:51:34.766Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}
