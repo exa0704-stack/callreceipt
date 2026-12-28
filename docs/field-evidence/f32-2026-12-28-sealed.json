@@ -1,0 +1,60 @@
+{
+  "callDate": "2026-12-28",
+  "callreceipt": 1,
+  "fieldCase": "F32",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "JetBlue",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "b89c96597b07df6b32f479457ed3585b",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "changeCount": 0,
+      "hash": "df2a691ce6dc4e387a2bccb5f15cf54084ae9cbade63fe3f918d5af508102ca8",
+      "prev": null,
+      "sealId": "seal_df2a691ce6dc4e387a2bccb5f15cf54084ae9cbade63fe3f918d5af508102ca8",
+      "sealedAt": "2026-12-28T13:11:04.241Z"
+    }
+  ],
+  "verify": {
+    "chainComplete": true,
+    "http": 200,
+    "match": true
+  }
+}

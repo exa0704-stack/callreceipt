@@ -1,0 +1,60 @@
+{
+  "callDate": "2026-12-28",
+  "callreceipt": 1,
+  "fieldCase": "F33",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Samsung Electronics Service",
+    "companyCountry": "KR",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "96ab0ad3fa163ca6961b69eef093526e",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "changeCount": 0,
+      "hash": "9a6f7afa43c0ac71e719701df9afd8fb83001d7096b1c58c7773d0ca563e7bfb",
+      "prev": null,
+      "sealId": "seal_9a6f7afa43c0ac71e719701df9afd8fb83001d7096b1c58c7773d0ca563e7bfb",
+      "sealedAt": "2026-12-28T13:11:05.773Z"
+    }
+  ],
+  "verify": {
+    "chainComplete": true,
+    "http": 200,
+    "match": true
+  }
+}
