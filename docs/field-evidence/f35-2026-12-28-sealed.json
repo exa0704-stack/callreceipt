@@ -1,0 +1,60 @@
+{
+  "callDate": "2026-12-28",
+  "callreceipt": 1,
+  "fieldCase": "F35",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Hyundai",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "4a1973a72d1a4ed0683cdcf2bf8b30f7",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "changeCount": 0,
+      "hash": "be5ae74aa1b34a56e4fa548384141195f575c90c759b16c1486f8934640da542",
+      "prev": null,
+      "sealId": "seal_be5ae74aa1b34a56e4fa548384141195f575c90c759b16c1486f8934640da542",
+      "sealedAt": "2026-12-28T13:11:07.803Z"
+    }
+  ],
+  "verify": {
+    "chainComplete": true,
+    "http": 200,
+    "match": true
+  }
+}

@@ -13,7 +13,12 @@ chat. Eight reserve attempts received an answer and were sealed
 F14, F16, and F20, blocked by login walls, app-only chat, bot
 walls, or a demand to pick a specific hotel. No case or receipt
 number was issued in any of the eight answered chats; Best Buy
-stated explicitly that its chat cannot provide one.
+stated explicitly that its chat cannot provide one. Later on
+2026-12-28 KST six more reserve chats answered and were sealed
+(F29, F31, F32, F33, F35, F36), reaching 20 answered cases.
+IKEA, Chewy, Expedia, and Southwest were also tried and blocked
+with no answer. No case or receipt number was issued in the six
+new answered chats either.
 An entry moves from planned to done only after a real
 attempt, with the evidence path filled in. Planned rows are not
 real use cases and must never be quoted as results.
@@ -377,6 +382,37 @@ and reserves F21 to F28), and 6 received no answer (F7, F8,
 F11, F14, F16, F20). The 20 row target is attempted in full,
 but only 14 of 20 produced an answer, and two of the eight new
 answers came from the same company, Best Buy.
+
+### Reserve attempts answered and sealed, second batch 2026-12-28
+
+Six more reserve companies answered a general policy question in
+public web chat after AI assistant disclosure, with no login,
+identity check, personal data, account or order data, or
+transaction. Evidence grade is C summary notes for all six; no
+transcript export exists. Each record was sealed on the live
+backend and verified with chainComplete true. Policy guidance
+only; nothing was resolved.
+
+| ID | Company and channel | Question | Answer summary | Reference number | Seal |
+|---|---|---|---|---|---|
+| F29 | Lowe's Ask Mylow, https://www.lowes.com/ | Return conditions | Most returns within 90 days; without a receipt, ID check may apply and returns may be limited | None; the chat stated explicitly it cannot issue a case or receipt number | 2026-12-28 22:11 KST, seal_59617723, verify match, docs/field-evidence/f29-2026-12-28-sealed.json |
+| F31 | Marriott, https://help.marriott.com/s/ | Cancellation and refund | Standard reservations often allow fee-free cancellation until 2 days before check-in, but terms differ by property and rate | None; cannot issue | 2026-12-28 22:11 KST, seal_ecf30f85, verify match, docs/field-evidence/f31-2026-12-28-sealed.json |
+| F32 | JetBlue, https://www.jetblue.com/contact-us | Baggage policy | One carry-on up to 22 x 14 x 9 inches and one personal item | None; cannot issue | 2026-12-28 22:11 KST, seal_df2a691c, verify match, docs/field-evidence/f32-2026-12-28-sealed.json |
+| F33 | Samsung Electronics Service, https://www.samsungsvc.co.kr/ | Free repair period | Period differs by product group and part; core parts may have a longer period | None issued; possibility unconfirmed | 2026-12-28 22:11 KST, seal_9a6f7afa, verify match, docs/field-evidence/f33-2026-12-28-sealed.json |
+| F35 | Hyundai, https://www.hyundaiusa.com/us/en | Warranty | Powertrain 10 years or 100,000 miles; new vehicle limited warranty 5 years or 60,000 miles | None issued | 2026-12-28 22:11 KST, seal_be5ae74a, verify match, docs/field-evidence/f35-2026-12-28-sealed.json |
+| F36 | Crisp, https://crisp.chat/en/contact/ | Free trial conversion | After the trial ends, the account moves to a paid subscription or downgrades to the free plan | None; the chat stated explicitly it cannot issue a case or receipt number | 2026-12-28 22:11 KST, seal_657199c6, verify match, docs/field-evidence/f36-2026-12-28-sealed.json |
+
+Blocked in this batch with no answer received: IKEA, Chewy,
+Expedia, and Southwest. They are recorded as blocked attempts
+and are not counted as answered cases.
+
+Count, stated coldly: 20 answered cases in total, made of the
+first 6 attempts, reserves F21 to F28, and reserves F29, F31,
+F32, F33, F35, and F36. Blocked attempts with no answer are the
+6 planned rows F7, F8, F11, F14, F16, and F20, plus IKEA,
+Chewy, Expedia, and Southwest in this batch. Two answered cases
+came from the same company, Best Buy. No case or receipt number
+was issued in any answered chat.
 
 ## What happens with each result
 

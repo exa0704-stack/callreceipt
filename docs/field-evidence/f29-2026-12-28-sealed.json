@@ -1,0 +1,60 @@
+{
+  "callDate": "2026-12-28",
+  "callreceipt": 1,
+  "fieldCase": "F29",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Lowe's",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "94167468e1998474d95ad24780eb45ba",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "changeCount": 0,
+      "hash": "59617723c2a83b12ee34eeada6b9e9baa449ff6397069867182a00f1e7368c28",
+      "prev": null,
+      "sealId": "seal_59617723c2a83b12ee34eeada6b9e9baa449ff6397069867182a00f1e7368c28",
+      "sealedAt": "2026-12-28T13:11:00.290Z"
+    }
+  ],
+  "verify": {
+    "chainComplete": true,
+    "http": 200,
+    "match": true
+  }
+}
