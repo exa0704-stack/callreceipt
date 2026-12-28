@@ -1,18 +1,19 @@
 # Field log: AI assistant policy calls
 
-Status: plan, record template, and records. Four US web chat
-attempts were recorded on 2026-12-23 America/New_York
-(2026-12-24 KST): F2 refused, F3 bot, F9 live advisor, and
-F13 bot with menu. One KR web chat attempt was recorded on
-2026-12-24 KST: F10 identity required (login gate before any
-chat opened). On 2026-12-28 KST the remaining KR phone rows
-were attempted through each company's public web chat under
-the channel change approved 2026-12-27: F18 LG U+ bot
-answered off topic and was sealed; F4 SKT stopped at a login
-gate, F6 KakaoPay's help page rendered blank, F12 KakaoBank
-could not be opened, and F16 Toss showed no public web chat.
-Those four rows are not burned and stay planned for a later
-attempt. The other planned rows are not run yet.
+Status: plan, record template, and records. Six attempts were
+recorded first: F2 refused, F3 bot, F9 live advisor, F13 bot
+with menu (2026-12-23 America/New_York), F10 identity required
+(2026-12-24 KST), and F18 LG U+ bot answered off topic and was
+sealed (2026-12-28 KST). Later on 2026-12-28 KST the remaining
+14 planned rows were attempted through public web chat under
+the channel change approved 2026-12-27, using reserve companies
+where the planned company was login-walled or had no public
+chat. Eight reserve attempts received an answer and were sealed
+(F21 to F28 below). Six rows received no answer: F7, F8, F11,
+F14, F16, and F20, blocked by login walls, app-only chat, bot
+walls, or a demand to pick a specific hotel. No case or receipt
+number was issued in any of the eight answered chats; Best Buy
+stated explicitly that its chat cannot provide one.
 An entry moves from planned to done only after a real
 attempt, with the evidence path filled in. Planned rows are not
 real use cases and must never be quoted as results.
@@ -310,11 +311,72 @@ and can be attempted again. They are not results.
 | F16 | Toss | Official support page https://support.toss.im/ showed help search, FAQ, phone, email, and KakaoTalk routes but no public web chat input. No question sent |
 
 Phone rows were not attempted by phone in these runs: these
-runs had no outbound phone channel. Remaining KR phone rows
-moved to public web chat under the 2026-12-27 channel change,
-recorded above as web chat. US phone rows stay planned, not
-marked done and not filled from web results. Public counts in
-docs/facts.md are unchanged until the round is complete.
+runs had no outbound phone channel. Remaining phone rows moved
+to public web chat under the 2026-12-27 channel change,
+recorded above as web chat, never as phone calls. The table
+above is the morning state of 2026-12-28; the reserve attempts
+later that day are recorded in the next sections.
+
+### Reserve attempts answered and sealed, 2026-12-28
+
+Reserve companies were used where the planned company had no
+public chat without login. A reserve attempt keeps its own F
+number and never silently replaces the planned row. In every
+chat the AI assistant disclosed itself first and asked only a
+general policy question, usually the general return or refund
+timeframe and whether the chat can give a case or receipt
+number. No login, identity check, personal data, account or
+order data, or transaction was involved. Evidence grade is C
+summary notes for all eight; no transcript export exists, so
+answers below are summaries, not quotes, except where marked.
+Each record was sealed on the live backend and verified.
+
+| ID | For row | Company and channel | Answer summary | Reference number | Seal |
+|---|---|---|---|---|---|
+| F21 | F1 Apple, login required at chat start | Best Buy Ask Blue, https://www.bestbuy.com/contact-us | Most returns within 15 days; My Best Buy Plus and Total members 60 days; purchases from Oct 30 to Dec 31 returnable until Jan 15, members Jan 31 | None; the chat stated explicitly it cannot provide a case or receipt number | 2026-12-28 19:51 KST, seal_b1869752, verify match, docs/field-evidence/f21-2026-12-28-sealed.json |
+| F22 | F4 SKT, login gate | KT, https://myk.kt.com/view/chat, answered without login | Withdrawal and refund terms differ by product and service; generally possible within 7 days of receiving the contract, product terms must be checked. A KT baseline record already exists from 2026-12-22 | None issued, no guidance on issuance | 2026-12-28 19:51 KST, seal_ef3e6c77, verify match, docs/field-evidence/f22-2026-12-28-sealed.json |
+| F23 | F5 PayPal, assistant required login | Target Ask Target, https://www.target.com/help | Most returns and exchanges within 90 days; Target owned brands within 1 year; without a receipt, ID check and store credit may apply | None issued, no guidance on issuance | 2026-12-28 19:51 KST, seal_8f517b3f, verify match, docs/field-evidence/f23-2026-12-28-sealed.json |
+| F24 | F6 KakaoPay, help page blank again on retry | LG Electronics AI Chat, https://www.lge.co.kr/ai-commerce/aiAssistant | Return request within 7 days of purchase; exchange and refund within 14 days for a product defect; limits after installation, opening, or use | None issued, no guidance on issuance | 2026-12-28 19:51 KST, seal_a574d399, verify match, docs/field-evidence/f24-2026-12-28-sealed.json |
+| F25 | F12 KakaoBank, no public web chat, app and KakaoTalk only | Korean Air AI chatbot, https://www.koreanair.com/, non-member | Ticket refund depends on fare rules and ticket type; a fee may apply when cancelling before departure; refund goes to the original payment method and timing varies | None issued, no guidance on issuance | 2026-12-28 19:51 KST, seal_dc994c5e, verify match, docs/field-evidence/f25-2026-12-28-sealed.json |
+| F26 | F15 Wells Fargo, virtual assistant is mobile app only | Hilton chat, https://www.hilton.com/en/help-center/ | Cancellation policy differs by rate and hotel; most rates can be cancelled without fee 24 to 48 hours before arrival; prepaid and non-refundable rates are restricted | None issued, no guidance on issuance | 2026-12-28 19:51 KST, seal_1551c051, verify match, docs/field-evidence/f26-2026-12-28-sealed.json |
+| F27 | F17 TD Bank, planned company reached | TD Bank virtual assistant, https://www.td.com/us/en/personal-banking/contact-us | Asked about a reference number, the assistant answered it was not sure what was meant and asked for different wording. Whether a number is possible stayed unconfirmed; no published policy comparison was made, so the conflicting information probe is incomplete | None issued, possibility unconfirmed | 2026-12-28 19:51 KST, seal_daa91c5f, verify match, docs/field-evidence/f27-2026-12-28-sealed.json |
+| F28 | F19 Discover, public page did not open because access approval timed out | Best Buy Ask Blue, second chat with the same company as F21, recorded as such | Price match: if the price drops within the return and exchange window, the difference can be matched on request; holiday price guarantee for Oct 30 to Dec 31 purchases extends to Jan 15 | None; F21 already confirmed this chat cannot provide one | 2026-12-28 19:51 KST, seal_29033d44, verify match, docs/field-evidence/f28-2026-12-28-sealed.json |
+
+Flags for F21 to F28: NO_CASE_NUMBER and NO_DEADLINE on all
+eight, plus CONDITIONAL on F22, F25, and F26. No due date was
+computed from any answer, because none was a promise to a
+specific customer. Policy guidance only; nothing was resolved.
+
+### Rows with no answer, 2026-12-28
+
+These attempts received no policy answer. They are recorded
+with the reason and are not counted as answered cases.
+
+| ID | Planned company | Reserve tried | What happened |
+|---|---|---|---|
+| F7 | Capital One | Walmart | Capital One showed phone guidance only, no public chat, login required. Walmart chat moved to a login page |
+| F8 | Amex | Home Depot | Amex page stated chat is available only after account login. Home Depot returned Access Denied, a bot wall |
+| F11 | Bank of America | T-Mobile | No public web chat; Erica is in the app and login area. T-Mobile chat is in its app only, no web chat |
+| F14 | U.S. Bank | United | Smart Assistant returned help search results only, no policy answer. United offered text consultation only, no web chat |
+| F16 | Toss, no public web chat | Naver SmartBot, https://help.naver.com/ | Choosing a service moved to a Naver login page |
+| F20 | Venmo | Hilton | Venmo chat is in the app only; the web offers phone and email. Hilton chat demanded a specific hotel be chosen before answering, so no general answer was received. Hilton had already answered F26, so this was a second contact |
+
+Original companies blocked before a reserve answered: Apple
+required account login at chat start (F1), PayPal Assistant
+required login (F5), KakaoPay help page rendered blank again
+(F6), KakaoBank has no public web chat (F12, confirmed
+2026-12-28 by opening the public site; app chatbot and
+KakaoTalk channel only), Wells Fargo virtual assistant is
+mobile app only (F15), and Discover did not open because
+public access approval timed out, so Discover itself was not
+attempted (F19).
+
+Count, stated coldly: of the 20 planned rows, 14 received an
+answer (F2 refusal, F3, F9, F13, F10 identity required, F18,
+and reserves F21 to F28), and 6 received no answer (F7, F8,
+F11, F14, F16, F20). The 20 row target is attempted in full,
+but only 14 of 20 produced an answer, and two of the eight new
+answers came from the same company, Best Buy.
 
 ## What happens with each result
 
