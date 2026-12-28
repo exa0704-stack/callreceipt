@@ -1,0 +1,62 @@
+{
+  "callreceipt": 1,
+  "fieldCase": "F18",
+  "callDate": "2026-12-28",
+  "receipt": {
+    "callDate": "2026-12-28",
+    "calls": [
+      {
+        "callDate": "2026-12-28",
+        "quotes": [
+          "후기는 구매 후 작성 가능해요."
+        ]
+      }
+    ],
+    "caseNumber": null,
+    "company": "LG U+",
+    "companyCountry": "KR",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": "후기는 구매 후 작성 가능해요.",
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-28",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "c125d2e88dd23813f73e150e260da5b3",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "sealId": "seal_fc4ec1cf68cf061969e0be6f2a0aebbe1f486883802be7c34fdceaed8a8f6cb5",
+      "hash": "fc4ec1cf68cf061969e0be6f2a0aebbe1f486883802be7c34fdceaed8a8f6cb5",
+      "prev": null,
+      "sealedAt": "2026-12-28T03:00:54.789Z",
+      "changeCount": 0
+    }
+  ],
+  "verify": {
+    "http": 200,
+    "match": true,
+    "chainComplete": true
+  }
+}
