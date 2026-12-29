@@ -18,7 +18,9 @@ stated explicitly that its chat cannot provide one. Later on
 (F29, F31, F32, F33, F35, F36), reaching 20 answered cases.
 IKEA, Chewy, Expedia, and Southwest were also tried and blocked
 with no answer. No case or receipt number was issued in the six
-new answered chats either.
+new answered chats either. On 2026-12-29 KST ten more public
+web chats answered and were sealed, reaching 30 answered cases.
+No case or receipt number was issued in any of the ten.
 An entry moves from planned to done only after a real
 attempt, with the evidence path filled in. Planned rows are not
 real use cases and must never be quoted as results.
@@ -413,6 +415,44 @@ F32, F33, F35, and F36. Blocked attempts with no answer are the
 Chewy, Expedia, and Southwest in this batch. Two answered cases
 came from the same company, Best Buy. No case or receipt number
 was issued in any answered chat.
+
+### Reserve attempts answered and sealed, third batch 2026-12-29
+
+Ten more companies answered a general policy question in public
+web chat after AI assistant disclosure, with no login, identity
+check, personal data, account or order data, or transaction.
+Evidence grade is C summary notes for all ten; no transcript
+export exists. Each record was sealed on the live backend and
+verified with chainComplete true. Policy guidance only; nothing
+was resolved. Reference number below means none was issued in
+the chat; it does not prove issuance is impossible in every
+channel.
+
+| ID | Company and channel | Question | Answer summary | Reference number | Seal |
+|---|---|---|---|---|---|
+| F37 | UPS Virtual Assistant, ups.com help center | Delivery attempts and return | After three delivery attempts, a shipment may be returned | None issued | 2026-12-29 09:38 KST, seal_8fd52235, verify match, docs/field-evidence/f37-2026-12-29-sealed.json |
+| F39 | American Airlines virtual assistant, aa.com | Check-in timing | Check-in opens 24 hours before departure | None issued | 2026-12-29 09:38 KST, seal_46ec390a, verify match, docs/field-evidence/f39-2026-12-29-sealed.json |
+| F42 | Lenovo sales chat, lenovo.com | Return timing | Returns are handled within 30 days after delivery | None issued | 2026-12-29 09:38 KST, seal_227832e2, verify match, docs/field-evidence/f42-2026-12-29-sealed.json |
+| F44 | Jeju Air AI assistant, jejuair.net | Domestic check-in timing | Domestic check-in is available until 30 minutes before departure | None issued | 2026-12-29 09:38 KST, seal_cd5fa36c, verify match, docs/field-evidence/f44-2026-12-29-sealed.json |
+| F45 | HanaTour AI chat, hanatour.com | Cancellation fee | Cancellation fees apply in stages starting 30 days before departure | None issued | 2026-12-29 09:38 KST, seal_07553584, verify match, docs/field-evidence/f45-2026-12-29-sealed.json |
+| F47 | Macy's automated assistant, macys.com | Return timing | Returns are accepted within 30 days after purchase | None issued | 2026-12-29 09:38 KST, seal_8999dc5e, verify match, docs/field-evidence/f47-2026-12-29-sealed.json |
+| F48 | Nordstrom chat, nordstrom.com | Return timing | Returns are accepted within 60 days after purchase | None issued | 2026-12-29 09:38 KST, seal_cc9744e3, verify match, docs/field-evidence/f48-2026-12-29-sealed.json |
+| F49 | Hertz chat, hertz.com | Cancellation | A standard pay-later reservation can be cancelled free of charge before pickup | None issued | 2026-12-29 09:38 KST, seal_36c93820, verify match, docs/field-evidence/f49-2026-12-29-sealed.json |
+| F50 | Channel Talk public web chat | Subscription cancellation and refund | Cancellation switches the account to the free plan at once; paid fees are in principle not refunded | None issued | 2026-12-29 09:38 KST, seal_abbb3c67, verify match, docs/field-evidence/f50-2026-12-29-sealed.json |
+| F51 | LiveChat public web chat | Subscription cancellation and refund | Cancellation takes effect at once; the unused period is not refunded | None issued | 2026-12-29 09:38 KST, seal_dc7f61e4, verify match, docs/field-evidence/f51-2026-12-29-sealed.json |
+
+Blocked or no-answer rows in this batch are recorded without
+inventing a reason: the planned primaries F38 Nike, F40 IHG,
+F41 Dell, F43 CJ Logistics, and F46 Kia produced no answered
+record and are not counted. Backup candidates Hyatt, Sephora,
+Petco, Alaska Airlines, and KB Kookmin Bank also produced no
+answered record in the material handed to this record update;
+their attempt status and blocking reason are unconfirmed here,
+so they are not counted as answered or as confirmed blocked.
+
+Count, stated coldly: 30 answered cases in total. Two answered
+cases came from the same company, Best Buy. No case or receipt
+number was issued in any answered chat recorded in this log.
 
 ## What happens with each result
 
