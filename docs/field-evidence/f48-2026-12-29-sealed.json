@@ -1,0 +1,60 @@
+{
+  "callDate": "2026-12-29",
+  "callreceipt": 1,
+  "fieldCase": "F48",
+  "receipt": {
+    "callDate": "2026-12-29",
+    "calls": [
+      {
+        "callDate": "2026-12-29",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Nordstrom",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-29",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-29",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "53a3a0c309235a9ed4f7ac63a7628b08",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "changeCount": 0,
+      "hash": "cc9744e3946a10dd08e02996b14da79103547cffaeed4b71f8ebe899b82cec3d",
+      "prev": null,
+      "sealId": "seal_cc9744e3946a10dd08e02996b14da79103547cffaeed4b71f8ebe899b82cec3d",
+      "sealedAt": "2026-12-29T00:38:43.559Z"
+    }
+  ],
+  "verify": {
+    "chainComplete": true,
+    "http": 200,
+    "match": true
+  }
+}

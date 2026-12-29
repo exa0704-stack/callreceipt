@@ -1,0 +1,60 @@
+{
+  "callDate": "2026-12-29",
+  "callreceipt": 1,
+  "fieldCase": "F37",
+  "receipt": {
+    "callDate": "2026-12-29",
+    "calls": [
+      {
+        "callDate": "2026-12-29",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "UPS",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-29",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-29",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "e53e42f0c41c9d40859e6509c4e9b153",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "changeCount": 0,
+      "hash": "8fd5223503ffef8c4fe42159bd3c4c9b4125d54f6a0886e5d83ee8b08a6385d4",
+      "prev": null,
+      "sealId": "seal_8fd5223503ffef8c4fe42159bd3c4c9b4125d54f6a0886e5d83ee8b08a6385d4",
+      "sealedAt": "2026-12-29T00:38:39.538Z"
+    }
+  ],
+  "verify": {
+    "chainComplete": true,
+    "http": 200,
+    "match": true
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "callDate": "2026-12-29",
+  "callreceipt": 1,
+  "fieldCase": "F49",
+  "receipt": {
+    "callDate": "2026-12-29",
+    "calls": [
+      {
+        "callDate": "2026-12-29",
+        "quotes": []
+      }
+    ],
+    "caseNumber": null,
+    "company": "Hertz",
+    "companyCountry": "US",
+    "flags": [
+      "NO_CASE_NUMBER",
+      "NO_DEADLINE"
+    ],
+    "promises": [
+      {
+        "callDate": "2026-12-29",
+        "callIndex": 1,
+        "conditional": false,
+        "due": null,
+        "dueFrom": null,
+        "quote": null,
+        "status": "final",
+        "what": "other"
+      }
+    ],
+    "refusals": [],
+    "requests": [
+      {
+        "callDate": "2026-12-29",
+        "callIndex": 1,
+        "quote": null,
+        "wantedBy": null,
+        "what": "other"
+      }
+    ],
+    "sealNonce": "49fb02d4df5c97440d0944a74904ec9b",
+    "status": "open",
+    "v": 1
+  },
+  "seals": [
+    {
+      "changeCount": 0,
+      "hash": "36c93820a65d31bd17eb993e219ae8060e15c9088439075c30a5c89214c7300d",
+      "prev": null,
+      "sealId": "seal_36c93820a65d31bd17eb993e219ae8060e15c9088439075c30a5c89214c7300d",
+      "sealedAt": "2026-12-29T00:38:44.076Z"
+    }
+  ],
+  "verify": {
+    "chainComplete": true,
+    "http": 200,
+    "match": true
+  }
+}
