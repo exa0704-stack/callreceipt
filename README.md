@@ -15,24 +15,24 @@ deadline, every change is sealed too.**
 - Demo video: https://youtu.be/PdoDAQG6U2U
 
 AWS Amplify Your Ideas hackathon, Daily Life Enhancement. Version 8.0,
-2026-12-22, one static file of about 172 KB.
+2026-12-22, one static file of about 174 KB.
 
 ## Try it in two minutes
 
-1. Open the live app. English is the default, Korean is one tap away.
-2. Tap a company chip, or skip it. Answer three questions: what they
+1. Open the live app (English default). It asks what support promised
+   your AI assistant. Field check: 30 answered chats, 0 case numbers
+   issued, answers sealed.
+2. Tap Record the promise. Answer three questions: what they
    will do, by when, and whether you got a case number.
-3. Read the receipt. Vague promises are flagged in plain language:
-   no date, conditional wording, a moved deadline, a refusal, or no
-   case number.
-4. Tap **Seal with AWS**. The phone hashes the receipt and sends only
-   the hash. AWS returns a seal id and the server time.
+3. Read the receipt. Vague promises are flagged plainly: no date,
+   conditional wording, moved deadline, refusal, or no case number.
+4. Tap **Seal with AWS**. The phone sends only the receipt hash.
+   AWS returns a seal id and server time.
 5. Export the receipt, then use **Verify a seal** to check it against
    the AWS seal.
 
-No account, no recording, no typing required. Synthetic demos are
-built in: 20 Korean scenarios and 6 English examples, all labeled
-synthetic.
+No account, recording, or typing required. Synthetic demos (20 Korean,
+6 English) are folded on the home screen and labeled synthetic.
 
 ## How the seal works
 
@@ -88,7 +88,7 @@ Your phone                          AWS (ap-southeast-2)
 | AI assistant calls, 2026-12-22 | KT: plan change prorated, once a month. Hanjin: pickup in about 3 days. GS SHOP: refund within 7 days after return arrives. T-Mobile: next cycle, reference 301784360 | Real calls by an AI assistant, not the author. Policy answers only, nothing resolved |
 | Refused AI calls, 2026-12-22 | Shinhan, Hyundai, Samsung Card, and Chase refused an AI caller. FedEx gave IVR only | Real attempts, no promise received |
 | Live seal test, 2026-12-22 | Seal created, looked up, bad hash rejected HTTP 400 | Measured live |
-| Field log | 30 answered; no case number issued | [Log](docs/field-log.md), [evidence](docs/field-evidence) |
+| Field log | 30 answered general policy chats, not real calls; no case number issued | [Log](docs/field-log.md), [evidence](docs/field-evidence) |
 
 92,100 credit card complaints reached CFPB in 2024.
 
@@ -110,7 +110,7 @@ folder with any static host.
 cd tests && npm ci && npm test
 ```
 
-277 automated checks pass, with clocks pinned so results do not depend
+280 automated checks pass, with clocks pinned so results do not depend
 on the run date. CI runs on every push and once a day. A synthetic
 holdout set scored 9/10 exact on its first run and 10/10 after a fix;
 the rerun is not a holdout result, and neither number is real-call

@@ -32,7 +32,8 @@ CallReceipt turns a customer-service promise into a sealed record.
 Your phone writes it down. AWS seals the time. If the company moves
 the deadline, every change is sealed too.
 
-After a call, you answer three questions, one per screen: what they
+When your AI assistant calls support, you record the promise by
+answering three questions, one per screen: what they
 will do, by when, and whether you got a case number. No recording, no
 typing required. The receipt flags vague promises in plain language:
 no date, conditional wording, a moved deadline, a refusal, or no case
@@ -58,20 +59,20 @@ center in Korea. The draft carries the seal chain summary.
 
 ## How I built it on Amplify
 
-The app is one static HTML file of about 172 KB, hosted on AWS
-Amplify, version 8.0 as of 2026-12-22. English is default, Korean one tap away. The backend is one Lambda Function URL and one DynamoDB
-table in ap-southeast-2. It serves two routes: seal, which stores a
-hash and time for 400 days, and an optional share link, which stores
-receipt quotes and a case number for 30 days. Creators can delete it early; only the token hash is stored.
+The app is one static HTML file of about 174 KB, hosted on AWS
+Amplify, version 8.0 as of 2026-12-22. English is default, Korean one tap away. The backend is one Lambda
+Function URL and one DynamoDB table in ap-southeast-2: seal stores a
+hash and time for 400 days; an optional share link stores receipt
+quotes and a case number for 30 days, deletable early by token hash.
 
-I used the Amplify skill from the AWS Agent Toolkit, installed for
-Kiro, and kept the genuine log in the repository.
+I used the AWS Agent Toolkit Amplify skill and kept its genuine log.
 
-277 automated checks pass, with clocks pinned so results do not
-depend on the run date. CI runs on every push and once a day. A
-synthetic holdout set scored 9/10 exact on its first run and 10/10
-after a fix; the rerun is not a holdout result. Synthetic demos, 20
-Korean and 6 English, are labeled synthetic.
+280 automated checks pass with pinned clocks. CI runs on every push
+and daily. A synthetic holdout scored 9/10 first, 10/10 after a fix;
+the rerun is not a holdout result. Synthetic demos, 20
+Korean and 6 English, are labeled synthetic and folded on the
+home screen. A field check of 30 answered general policy chats
+issued 0 case numbers. Those were web chats, not real calls.
 
 ## Real use
 
@@ -121,7 +122,7 @@ stores nothing worth stealing.
 - Apple Calendar may create a duplicate instead of updating an event,
   and update and cancel behavior on a real iPhone is unconfirmed.
 - The Coupang number is partially confirmed, Korean 2028 holidays are
-  provisional.
+  provisional,.
 - Every number in this article comes from one facts file in the
   repository, checked by tests, after documents once disagreed.
 
