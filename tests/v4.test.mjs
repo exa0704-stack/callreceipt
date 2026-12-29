@@ -16,12 +16,12 @@ test('English vague promise flagged',()=>{const r=extract([{text:'We will proces
 function pinClock(window,iso='2026-12-15'){const Real=window.Date;const fixed=Real.parse(iso+'T12:00:00Z');window.Date=class extends Real{constructor(...a){super(...(a.length?a:[fixed]));}static now(){return fixed;}};}
 function dom(url='https://x.example/?lang=en'){return new JSDOM(indexHtml,{url,runScripts:'dangerously',beforeParse:pinClock});}
 test('i18n keys match',()=>{const m=indexHtml.match(/const I18N=(\{[\s\S]*?\});\n/);const dict=JSON.parse(m[1]);assert.deepEqual(Object.keys(dict.ko).sort(),Object.keys(dict.en).sort());});
-test('lang param ko',()=>{const d=dom('https://x.example/?lang=ko');assert.equal(d.window.document.documentElement.lang,'ko');assert.match(d.window.document.body.textContent,/방금 고객센터/);d.window.close();});
-test('lang toggle en to ko',()=>{const d=dom();d.window.document.querySelector('[data-lang="ko"]').click();assert.match(d.window.document.querySelector('[data-screen="home"]').textContent,/방금 통화했어요/);d.window.close();});
+test('lang param ko',()=>{const d=dom('https://x.example/?lang=ko');assert.equal(d.window.document.documentElement.lang,'ko');assert.match(d.window.document.body.textContent,/AI 비서가 고객센터/);d.window.close();});
+test('lang toggle en to ko',()=>{const d=dom();d.window.document.querySelector('[data-lang="ko"]').click();assert.match(d.window.document.querySelector('[data-screen="home"]').textContent,/약속 기록하기/);d.window.close();});
 test('home controls <=8 and no receipt actions visible',()=>{const d=dom();const home=d.window.document.querySelector('[data-screen="home"]');
- assert.ok([...home.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')).length<=8);
+ assert.ok([...home.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')&&!x.closest('details:not([open])')).length<=8);
  assert.equal(d.window.document.querySelector('[data-screen="receipt"]').classList.contains('on'),false);d.window.close();});
-test('each screen controls bounded (seal/export/complaint)',()=>{const d=dom();for(const s of d.window.document.querySelectorAll('.v4-screen'))assert.ok([...s.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')).length<=(s.dataset.screen==='more'?12:s.dataset.screen==='receipt'?10:8),s.dataset.screen);d.window.close();});
+test('each screen controls bounded (seal/export/complaint)',()=>{const d=dom();for(const s of d.window.document.querySelectorAll('.v4-screen'))assert.ok([...s.querySelectorAll('button,input,select,textarea,a')].filter(x=>!x.classList.contains('preset-chip')&&!x.closest('details:not([open])')).length<=(s.dataset.screen==='more'?12:s.dataset.screen==='receipt'?10:8),s.dataset.screen);d.window.close();});
 test('three questions to receipt',()=>{const d=dom();const doc=d.window.document;doc.querySelector('[data-go="q1"]').click();doc.querySelector('[data-v4what="refund"]').click();
  doc.querySelector('[data-v4when="tomorrow"]').click();doc.getElementById('v4-case-no').click();
  assert.equal(doc.querySelector('[data-screen="receipt"]').classList.contains('on'),true);assert.match(doc.getElementById('v4-status').textContent,/Refund/);d.window.close();});

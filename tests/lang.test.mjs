@@ -219,7 +219,7 @@ test('lang default: English even on a Korean browser, choice and param win', () 
   // No param, no explicit choice: English. The old auto-saved cr-lang is ignored.
   const fresh = makeDomCustom('https://x.example/', (w) => w.localStorage.setItem('cr-lang', 'ko'));
   assert.equal(fresh.window.document.documentElement.lang, 'en');
-  assert.match(fresh.window.document.querySelector('[data-screen="home"]').textContent, /Just off a call/);
+  assert.match(fresh.window.document.querySelector('[data-screen="home"]').textContent, /Your AI assistant called support/);
   assert.equal(fresh.window.localStorage.getItem('cr-lang-choice'), null, 'first load must not save a choice');
   // An explicit tap is saved as the choice.
   fresh.window.document.querySelector('[data-lang="ko"]').click();
