@@ -15,11 +15,11 @@ walls, or a demand to pick a specific hotel. No case or receipt
 number was issued in any of the eight answered chats; Best Buy
 stated explicitly that its chat cannot provide one. Later on
 2026-12-28 KST six more reserve chats answered and were sealed
-(F29, F31, F32, F33, F35, F36), reaching 20 answered cases.
+(F29, F31, F32, F33, F35, F36), reaching 18 answered cases.
 IKEA, Chewy, Expedia, and Southwest were also tried and blocked
 with no answer. No case or receipt number was issued in the six
 new answered chats either. On 2026-12-29 KST ten more public
-web chats answered and were sealed, reaching 30 answered cases.
+web chats answered and were sealed, reaching 28 answered cases.
 No case or receipt number was issued in any of the ten.
 An entry moves from planned to done only after a real
 attempt, with the evidence path filled in. Planned rows are not
@@ -450,9 +450,16 @@ answered record in the material handed to this record update;
 their attempt status and blocking reason are unconfirmed here,
 so they are not counted as answered or as confirmed blocked.
 
-Count, stated coldly: 30 answered cases in total. Two answered
-cases came from the same company, Best Buy. No case or receipt
-number was issued in any answered chat recorded in this log.
+Count, stated coldly, corrected 2026-12-30: 28 answered cases in
+total. F2 Amazon refused the AI caller and F10 Naver Pay required
+identity verification; neither chat opened, neither is counted as
+answered, and neither was sealed. Two answered cases came from the
+same company, Best Buy. No case or receipt number was issued in
+any answered chat recorded in this log; that is expected for
+account-free general inquiries and is not evidence that any
+promise was broken. Of the 28 sealed records, 4 carry an answer
+quote inside the sealed record and 24 were sealed without a
+quote, with the answer summary kept in this log only.
 
 ## What happens with each result
 
