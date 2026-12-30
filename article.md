@@ -70,9 +70,10 @@ I used the AWS Agent Toolkit Amplify skill and kept its genuine log.
 280 automated checks pass with pinned clocks. CI runs on every push
 and daily. A synthetic holdout scored 9/10 first, 10/10 after a fix;
 the rerun is not a holdout result. Synthetic demos, 20
-Korean and 6 English, are labeled synthetic and folded on the
-home screen. A field check of 30 answered general policy chats
-issued 0 case numbers. Those were web chats, not real calls.
+Korean and 6 English, are labeled synthetic and folded. A field check of 28 answered general policy chats
+issued 0 case numbers; 1 refusal and 1 identity stop are not counted.
+Those were web chats, not real calls, and account-free inquiries
+getting no number is not evidence of a broken promise.
 
 ## Real use
 

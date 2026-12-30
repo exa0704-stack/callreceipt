@@ -20,11 +20,11 @@ AWS Amplify Your Ideas hackathon, Daily Life Enhancement. Version 8.0,
 ## Try it in two minutes
 
 1. Open the live app (English default). It asks what support promised
-   your AI assistant. Field check: 30 answered chats, 0 case numbers
-   issued, answers sealed.
+   your AI assistant. Field check: 28 answered chats, 0 case numbers
+   issued.
 2. Tap Record the promise. Answer three questions: what they
    will do, by when, and whether you got a case number.
-3. Read the receipt. Vague promises are flagged plainly: no date,
+3. Read the receipt. Vague promises are flagged: no date,
    conditional wording, moved deadline, refusal, or no case number.
 4. Tap **Seal with AWS**. The phone sends only the receipt hash.
    AWS returns a seal id and server time.
@@ -32,7 +32,7 @@ AWS Amplify Your Ideas hackathon, Daily Life Enhancement. Version 8.0,
    the AWS seal.
 
 No account, recording, or typing required. Synthetic demos (20 Korean,
-6 English) are folded on the home screen and labeled synthetic.
+6 English) are folded and labeled synthetic.
 
 ## How the seal works
 
@@ -88,7 +88,7 @@ Your phone                          AWS (ap-southeast-2)
 | AI assistant calls, 2026-12-22 | KT: plan change prorated, once a month. Hanjin: pickup in about 3 days. GS SHOP: refund within 7 days after return arrives. T-Mobile: next cycle, reference 301784360 | Real calls by an AI assistant, not the author. Policy answers only, nothing resolved |
 | Refused AI calls, 2026-12-22 | Shinhan, Hyundai, Samsung Card, and Chase refused an AI caller. FedEx gave IVR only | Real attempts, no promise received |
 | Live seal test, 2026-12-22 | Seal created, looked up, bad hash rejected HTTP 400 | Measured live |
-| Field log | 30 answered general policy chats, not real calls; no case number issued | [Log](docs/field-log.md), [evidence](docs/field-evidence) |
+| Field log | 28 answered general policy chats, not real calls; 1 refusal and 1 identity stop not counted; no case number issued | [Log](docs/field-log.md), [evidence](docs/field-evidence) |
 
 92,100 credit card complaints reached CFPB in 2024.
 
