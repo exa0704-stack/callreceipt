@@ -62,7 +62,8 @@ test('SIMULATION P0 home: English AI flow, field badge, demo folded', () => {
   const d = dom.window.document;
   const home = d.querySelector('[data-screen="home"]');
   assert.match(home.textContent, /Your AI assistant called support/);
-  assert.match(home.textContent, /30 answered chats, 0 case numbers issued, answers sealed/);
+  assert.match(home.textContent, /28 answered chats, 0 case numbers issued/);
+  assert.doesNotMatch(home.textContent, /30 answered chats/);
   assert.match(home.textContent, /Not real calls\. A seal proves timing, not truth\./);
   assert.match(home.textContent, /AWS seals the time/);
   const primary = home.querySelector('[data-go="q1"]');
@@ -79,7 +80,8 @@ test('SIMULATION P0 home: Korean badge states the same limits', () => {
   const dom = freshPage('ko');
   const home = dom.window.document.querySelector('[data-screen="home"]');
   assert.match(home.textContent, /AI 비서가 고객센터와 통화했나요/);
-  assert.match(home.textContent, /답변 30건, 접수번호 0건, 답변 봉인 검증/);
+  assert.match(home.textContent, /답변 28건, 접수번호 0건/);
+  assert.doesNotMatch(home.textContent, /답변 30건/);
   assert.match(home.textContent, /실통화가 아니에요/);
   dom.window.close();
 });
